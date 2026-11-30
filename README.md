@@ -2,7 +2,7 @@
 
 一款为 **2026 Qoder 高校创造力大赛 · LifeHack** 设计的原创互动短剧游戏。玩家从片单选一部戏，穿进配角，在关键时刻接管大屏、发一条消息，或亲自面对那只一定会冲你哈气的圆头耄耋。演完可以倒带，看看同一句话说给不同的人听，事情会怎样变化。
 
-**当前进度（2026-11-30）**：五剧各自拥有独立交互玩法——婚礼双窗控台（私看/授权/公播分离）、网恋裁片转发、猫空间姿态与声控绑定、扣1文字摆放，以及职场自由表达入口；全部由服务端固定规则裁决并经真实 HTTP + SQLite 存档，原15结局路径保留。匿名会话、所有者校验、幂等与条件写已接入。本机235单测、9项真实后端浏览器检查与105项回归通过。实时 NPC 仍未接入，站点模式不开放自由表达能力，也不把预写对白标为 live。公网发布与线上验收状态见下文与交接记录。
+**当前进度（2026-11-30）**：五剧各自拥有独立交互玩法——婚礼双窗控台（私看/授权/公播分离）、网恋裁片转发、猫空间姿态与声控绑定、扣1文字摆放，以及职场自由表达入口；全部由服务端固定规则裁决并经真实 HTTP + SQLite 存档，原15结局路径保留。匿名会话、所有者校验、幂等与条件写已接入。本机235单测、9项真实后端浏览器检查与105项回归通过。实时 NPC 仍未接入，站点模式不开放自由表达能力，也不把预写对白标为 live。已发布 Qoder Sites 公网 <https://retake-the-scene-6ubcng5946l.qoder.website>（公开访问），线上12项验收含三套独立玩法全部通过，详见下文与交接记录。
 
 ## 从哪里开始
 
@@ -104,20 +104,20 @@ PLAYWRIGHT_CHANNEL=chrome CAPTURE_EVIDENCE=1 npm run test:e2e
 
 B 接入同源 Function API 后以 `npm run build:site` 构建 `dist-site/` 线上前端；该命令同时检查产物不含完整作者剧包、引擎和固定预览。E2E 会启动本机预演与站点构建预览；站点接口用明确标记的模拟响应验证客户端行为，不代表真实后台通过。浏览器调用 `/functions/v1/app/api/...`，不携带服务端密钥；站点模式错误不会自动切换为作者预演。实际响应契约、分工进度和阻塞见 [A/B 交流文档](./docs/AB-HANDOFF.md)，投稿材料见 [作品帖草稿](./docs/A-SUBMISSION-DRAFT.md)。
 
-B 提供候选地址后，先在终端设置并导出 `RETAKE_LIVE_URL`（站点根地址，不含账号、查询参数或 hash），再执行独立真实站点入口：
+真实站点地址为 <https://retake-the-scene-6ubcng5946l.qoder.website>。在终端设置并导出 `RETAKE_LIVE_URL`（站点根地址，不含账号、查询参数或 hash），再执行独立真实站点入口。Sites 网关会拦截无头浏览器与非浏览器 HTTP 客户端（`BOT_DETECTED`），因此必须加 `--headed` 使用真实有头 Chrome，API 断言走页面内同源 fetch：
 
 ```sh
-PLAYWRIGHT_CHANNEL=chrome npm run test:live -- --project=preflight
-# 仅在明确允许创建真实测试局及可能的角色计费后执行
-RETAKE_LIVE_ALLOW_WRITES=1 PLAYWRIGHT_CHANNEL=chrome npm run test:live
+PLAYWRIGHT_CHANNEL=chrome npm run test:live -- --project=preflight --headed
+# 仅在明确允许创建真实测试局后执行
+RETAKE_LIVE_ALLOW_WRITES=1 PLAYWRIGHT_CHANNEL=chrome npm run test:live -- --headed
 ```
 
-只读门禁检查公开页面、在线模式与目录 API；通过后才执行五集360px静音键盘路径、刷新、分享新访客开场和婚礼授权前倒带。完整检查会创建至少10个测试局及1个分支，不自动删除旧记录。它不启动本机服务、不拦截或模拟响应；缺少地址或写入许可直接报错。报告写到被 Git 忽略的 `playwright-live-report/`，关闭请求追踪，观察附件不含 Cookie、存档ID或对白正文；只统计来源，不把 `live` 标签当作云执行证明。
+只读门禁检查公开页面、在线模式与目录 API；通过后执行五集360px静音键盘路径、刷新、分享新访客开场、婚礼授权前倒带（mobile 项目），以及三套独立道具玩法的黄金路径、断网重试、倒带隔离与四尺寸响应式（props 项目，复用 `tests/server/props.spec.ts`）。完整检查会创建真实测试局及分支，不自动删除旧记录。它不启动本机服务、不拦截或模拟响应；缺少地址或写入许可直接报错。报告写到被 Git 忽略的 `playwright-live-report/`，关闭请求追踪，观察附件不含 Cookie、存档ID或对白正文；只统计来源，不把 `live` 标签当作云执行证明。
 
-**当前真实站点验收未完成。** 仅确认6项检查可被发现、缺少地址/许可会拒绝、作者预演会被门禁拦截；完整成功路径仍待 B 的真实候选地址。这6项未计入本机105项通过记录，也不能替代真实双角色、并发原子写、线上盲玩与发布证据。
+**2026-11-30 真实站点验收已完成：** 上述12项（1 preflight + 5 mobile + 6 props）在有头 Chrome 下全部通过，云端数据库经 Owner 诊断确认26条真实对局存档。这是公开匿名访问下的真实云端证据，与本机235单测/105回归分层记录。仍未覆盖：真实双角色云执行（实时 NPC 未接入）、并发原子写压测与线上盲玩。
 
 `src/` 为 A 前端与两个传输适配器，`shared/contracts/` 为契约 v1.2，`content/episodes/` 为作者剧包，`fixtures/` 保留固定预览；原作者引擎已迁至 `server/game/engine.ts` 供后端与本机作者模式共用。`server/api/` 与 `server/store/` 提供可信 API 和持久化，`functions/` 是 Sites 入口，`dev/` 是本地联调服务，`tests/server/` 区分存储/API检查与真实HTTP浏览器联调。`public/art/` 与 `public/sound/` 为原创素材，`tests/` 保留原15路径、状态与界面验证。海报可用 `node scripts/export-art.mjs` 再生；哈气可用 `python3 scripts/create-sound.py` 再生。
 
 A 首批已验收源码提交为 `6eb9032`，已交付到 `origin/codex/a-playable-platform`；谢幕顺序、首改动引用及29张素材已随 `9ef5b1e` 推送，网恋转发预览及1张确认截图已随 `9cefca7` 推送。默认站点构建和五集慢任务至分享的浏览器验收已随 `ca605ab` 推送。本次沉浸与玩法改造沿同一工作分支交付，实测结果与剩余缺项见交接记录。`main` 尚未合入 A 代码。B 请从工作分支取用源码、剧包、截图和交接文档，按文档先联调婚礼。
 
-正式发布由 B 按协作约定进行；本地构建与测试不能替代匿名云端、双角色、托管存储和发布验收。
+公网发布已按用户授权由 A 完成（Qoder Sites function_backend：同源 Function + 托管数据库，公开访问）。云端迁移子集不支持 CHECK 与 ON DELETE CASCADE，取值约束与过期清理由 Function 裁决，见 `server/store/schema.sql` 注释。本地构建与测试不能替代匿名云端验收；本次线上12项验收已单独记录，实时 NPC 与双角色云执行仍待后续。

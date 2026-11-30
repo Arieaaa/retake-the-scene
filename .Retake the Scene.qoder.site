@@ -1,1 +1,63 @@
-{"version":1,"name":"Retake the Scene","design":{"version":1,"pages":[{"path":"/","title":"选角现场"},{"path":"/","title":"婚礼开场","hash":"#/preview/ready"},{"path":"/","title":"等待接戏","hash":"#/preview/pending"},{"path":"/","title":"私下授权","hash":"#/preview/consent"},{"path":"/","title":"结局剧照","hash":"#/preview/ended"},{"path":"/","title":"倒带新线","hash":"#/preview/rewind"}],"capabilities":["appearance","radius","spacing","typography","motion"]}}
+{
+  "version": 1,
+  "name": "Retake the Scene",
+  "design": {
+    "version": 1,
+    "pages": [
+      {
+        "path": "/",
+        "title": "选角现场"
+      },
+      {
+        "path": "/",
+        "title": "婚礼开场",
+        "hash": "#/preview/ready"
+      },
+      {
+        "path": "/",
+        "title": "等待接戏",
+        "hash": "#/preview/pending"
+      },
+      {
+        "path": "/",
+        "title": "私下授权",
+        "hash": "#/preview/consent"
+      },
+      {
+        "path": "/",
+        "title": "结局剧照",
+        "hash": "#/preview/ended"
+      },
+      {
+        "path": "/",
+        "title": "倒带新线",
+        "hash": "#/preview/rewind"
+      }
+    ],
+    "capabilities": [
+      "appearance",
+      "radius",
+      "spacing",
+      "typography",
+      "motion"
+    ]
+  },
+  "publication": {
+    "actionId": "3f2e1d0c-9b8a-4765-8f3e-2d1c0b9a8f7e",
+    "projectId": "01a22af8-80ac-7d4b-bac7-02b27a64fd22",
+    "siteId": "01a22af8-80af-747e-b84f-62829ebe7a76",
+    "deploymentId": "01a22afc-a620-7aa3-9845-60745bc3d8b7",
+    "artifactSha256": "d666b6b993c81c1728af9450d5b7d6c1f9bfacefb09ca26e1f3f678ff1f89be1",
+    "indexSha256": "d52e8a3b7d01d00b1f0c5085a5713438f939fbd330d4f7b2efa4da292a8fc1fc",
+    "indexHtml": "PCFkb2N0eXBlIGh0bWw+CjxodG1sIGxhbmc9InpoLUNOIj4KICA8aGVhZD4KICAgIDxtZXRhIGNoYXJzZXQ9IlVURi04IiAvPgogICAgPG1ldGEgbmFtZT0idmlld3BvcnQiIGNvbnRlbnQ9IndpZHRoPWRldmljZS13aWR0aCwgaW5pdGlhbC1zY2FsZT0xLjAiIC8+CiAgICA8bWV0YSBuYW1lPSJ0aGVtZS1jb2xvciIgY29udGVudD0iIzE5MWQxOCIgLz4KICAgIDxtZXRhIG5hbWU9ImRlc2NyaXB0aW9uIiBjb250ZW50PSLkupTpg6jljp/liJvkupLliqjnn63liafjgILnqb/ov5vphY3op5LvvIzliqjkuIDmrKHpgZPlhbfvvIzmlLnlj5jkuIDkuKrnu5PlsYDvvIzlho3lgJLluKbph43mvJTjgIIiIC8+CiAgICA8dGl0bGU+6L+Z6ZuG5oiR5p2l5ryUIMK3IFJldGFrZSB0aGUgU2NlbmU8L3RpdGxlPgogICAgPGxpbmsgcmVsPSJpY29uIiB0eXBlPSJpbWFnZS9zdmcreG1sIiBocmVmPSIvYXJ0L2Zhdmljb24uc3ZnIiAvPgogICAgPHNjcmlwdCB0eXBlPSJtb2R1bGUiIGNyb3Nzb3JpZ2luIHNyYz0iL2Fzc2V0cy9pbmRleC1yVmNDSDg1Qy5qcyI+PC9zY3JpcHQ+CiAgICA8bGluayByZWw9InN0eWxlc2hlZXQiIGNyb3Nzb3JpZ2luIGhyZWY9Ii9hc3NldHMvaW5kZXgtQzFJVXROTkYuY3NzIj4KICA8L2hlYWQ+CiAgPGJvZHk+CiAgICA8ZGl2IGlkPSJyb290Ij48L2Rpdj4KICA8L2JvZHk+CjwvaHRtbD4K",
+    "releaseId": "01a22afc-e5c6-7ad9-abe2-eaa686a682aa"
+  },
+  "actionId": "3f2e1d0c-9b8a-4765-8f3e-2d1c0b9a8f7e",
+  "projectId": "01a22af8-80ac-7d4b-bac7-02b27a64fd22",
+  "siteId": "01a22af8-80af-747e-b84f-62829ebe7a76",
+  "deploymentId": "01a22afc-a620-7aa3-9845-60745bc3d8b7",
+  "artifactSha256": "d666b6b993c81c1728af9450d5b7d6c1f9bfacefb09ca26e1f3f678ff1f89be1",
+  "indexSha256": "d52e8a3b7d01d00b1f0c5085a5713438f939fbd330d4f7b2efa4da292a8fc1fc",
+  "indexHtml": "PCFkb2N0eXBlIGh0bWw+CjxodG1sIGxhbmc9InpoLUNOIj4KICA8aGVhZD4KICAgIDxtZXRhIGNoYXJzZXQ9IlVURi04IiAvPgogICAgPG1ldGEgbmFtZT0idmlld3BvcnQiIGNvbnRlbnQ9IndpZHRoPWRldmljZS13aWR0aCwgaW5pdGlhbC1zY2FsZT0xLjAiIC8+CiAgICA8bWV0YSBuYW1lPSJ0aGVtZS1jb2xvciIgY29udGVudD0iIzE5MWQxOCIgLz4KICAgIDxtZXRhIG5hbWU9ImRlc2NyaXB0aW9uIiBjb250ZW50PSLkupTpg6jljp/liJvkupLliqjnn63liafjgILnqb/ov5vphY3op5LvvIzliqjkuIDmrKHpgZPlhbfvvIzmlLnlj5jkuIDkuKrnu5PlsYDvvIzlho3lgJLluKbph43mvJTjgIIiIC8+CiAgICA8dGl0bGU+6L+Z6ZuG5oiR5p2l5ryUIMK3IFJldGFrZSB0aGUgU2NlbmU8L3RpdGxlPgogICAgPGxpbmsgcmVsPSJpY29uIiB0eXBlPSJpbWFnZS9zdmcreG1sIiBocmVmPSIvYXJ0L2Zhdmljb24uc3ZnIiAvPgogICAgPHNjcmlwdCB0eXBlPSJtb2R1bGUiIGNyb3Nzb3JpZ2luIHNyYz0iL2Fzc2V0cy9pbmRleC1yVmNDSDg1Qy5qcyI+PC9zY3JpcHQ+CiAgICA8bGluayByZWw9InN0eWxlc2hlZXQiIGNyb3Nzb3JpZ2luIGhyZWY9Ii9hc3NldHMvaW5kZXgtQzFJVXROTkYuY3NzIj4KICA8L2hlYWQ+CiAgPGJvZHk+CiAgICA8ZGl2IGlkPSJyb290Ij48L2Rpdj4KICA8L2JvZHk+CjwvaHRtbD4K",
+  "releaseId": "01a22afc-e5c6-7ad9-abe2-eaa686a682aa"
+}

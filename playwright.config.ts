@@ -24,6 +24,7 @@ export default defineConfig({
   projects: live ? [
     { name: 'preflight', testMatch: 'preflight.spec.ts' },
     { name: 'mobile', testMatch: 'game.spec.ts', dependencies: ['preflight'] },
+    { name: 'props', testMatch: 'props.spec.ts', dependencies: ['preflight'] },
   ] : undefined,
   reporter: [['list'], ['html', { open: 'never', outputFolder: live ? 'playwright-live-report' : 'playwright-report' }]],
 });

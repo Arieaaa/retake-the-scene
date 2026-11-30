@@ -1,6 +1,25 @@
 # A/B 交流与交接
 
-更新时间：2026-11-23。A 工作分支 `codex/a-playable-platform` 已快进接入 B 的 `f816f44`，在真实本地 HTTP + SQLite 上推进独立玩法。A 负责玩家体验与剧包，B 负责可信服务端、云角色、存储和最终发布。下文11月19–21日记录为历史基线，当前进度以本节为准；未实测不能写通过。
+更新时间：2026-11-30。A 工作分支 `codex/a-playable-platform` 已快进接入 B 的 `f816f44`，在真实本地 HTTP + SQLite 上推进独立玩法。A 负责玩家体验与剧包，B 负责可信服务端、云角色、存储和最终发布。下文11月19–21日记录为历史基线，当前进度以本节为准；未实测不能写通过。
+
+## Qoder Sites 公网部署与线上验收（2026-11-30）
+
+经用户明确授权，A 已完成公网部署：**<https://retake-the-scene-6ubcng5946l.qoder.website>**，访问范围 public（匿名可玩）。后端为 Sites function_backend：同源 Deno Function（`dist-function/`，game.mjs + index.ts + origin.mjs）＋托管数据库，平台注入 `_qoder/backend.mjs` SDK 与私有 RLS。公开原点为构建期常量（`RETAKE_SITE_ORIGIN` 环境变量可覆盖），非凭证，未声明任何应用 Secret。
+
+云端迁移「Retake app schema v1」已应用：`app.retake_visitors`、`app.retake_runs` 两表＋两个 expires_at 索引，外键与 `(owner_hash,create_key)` 唯一约束保留。平台迁移子集不支持 CHECK 与 ON DELETE CASCADE，取值约束（剧目枚举、安全整数、jsonb 对象等）与过期判定由 Function 裁决；`server/store/schema.sql` 已同步为实际应用 DDL。
+
+线上验收（真实云端证据，与本机证据分层）：
+
+```sh
+RETAKE_LIVE_URL=https://retake-the-scene-6ubcng5946l.qoder.website RETAKE_LIVE_ALLOW_WRITES=1 \
+  PLAYWRIGHT_CHANNEL=chrome npm run test:live -- --headed
+# 12/12 通过（1.2分钟）：1 preflight + 5 mobile + 6 props
+```
+
+- Sites 网关拦截无头浏览器与非浏览器 HTTP 客户端（`BOT_DETECTED`/403），故必须 `--headed` 真实 Chrome；`tests/live/` 的 API 断言已改为页面内同源 fetch（与前端真实路径一致），断言语义未削弱。新增 `tests/live/props.spec.ts` 复用 `tests/server/props.spec.ts` 并加写入许可门禁，live 配置新增 props 项目。
+- 覆盖：匿名目录、五集360px键盘路径到结局、刷新恢复、分享新访客隔离、婚礼倒带不继承授权；三套独立玩法黄金路径（婚礼私看→授权→公播二次确认/取消零写→断网重试→谢幕→倒带隔离、网恋遮名裁片实际投递、猫键盘调节/持续哈不触发/绑定后下一声谢幕）与四尺寸响应式。
+- Owner 诊断 `query_database_rows` 确认云端已有26条真实对局存档（含版本推进），匿名会话与所有者隔离由刷新/新访客检查覆盖。
+- 仍未验收：实时 NPC 与双角色云执行（未接入 QCA）、并发原子写压测、实体手机与线上盲玩。B 的容量谢幕与幂等分类两缺陷（见下）不变。
 
 ## A 接入 B 后的独立玩法（2026-11-23）
 

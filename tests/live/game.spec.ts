@@ -5,9 +5,13 @@ import type { PlayerView } from '../../shared/contracts';
 async function readView(page: Page): Promise<PlayerView> {
   const match = new URL(page.url()).hash.match(/^#\/play\/([^/]+)\/([^/]+)$/);
   expect(Boolean(match), '页面应定位到实际局与分支').toBe(true);
-  const response = await page.context().request.get(`${new URL(page.url()).origin}/functions/v1/app/api/runs/${encodeURIComponent(match![1])}/branches/${encodeURIComponent(match![2])}`);
-  expect(response.status(), '当前匿名会话应能读取自己的玩家视图').toBe(200);
-  const view = await response.json() as PlayerView;
+  // The Gateway rejects non-browser HTTP clients; read through the page's own same-origin fetch.
+  const result = await page.evaluate(async path => {
+    const response = await fetch(path, { credentials: 'same-origin' });
+    return { status: response.status, body: await response.json() as unknown };
+  }, `/functions/v1/app/api/runs/${encodeURIComponent(match![1])}/branches/${encodeURIComponent(match![2])}`);
+  expect(result.status, '当前匿名会话应能读取自己的玩家视图').toBe(200);
+  const view = result.body as PlayerView;
   expect(view.runId === match![1] && view.branchId === match![2], '接口视图必须属于当前路由').toBe(true);
   return view;
 }
