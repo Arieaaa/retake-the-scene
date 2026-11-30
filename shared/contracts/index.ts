@@ -1,4 +1,4 @@
-export const CONTRACT_VERSION = '1.1';
+export const CONTRACT_VERSION = '1.2';
 export const SCRIPT_VERSION = '1.0.0';
 export type EpisodeId = 'wedding' | 'office' | 'romance' | 'hiss' | 'reply';
 export type Status = 'ready' | 'pending' | 'ended';
@@ -18,6 +18,25 @@ export interface WordPlay {
   rotation: 0 | 90;
   effect: WordEffect;
   discovered: Exclude<WordEffect, 'none'>[];
+}
+export type WeddingClip = 'photos' | 'original' | 'credits';
+export interface WeddingDesk {
+  preview: WeddingClip | null;
+  previewWithWriter: boolean;
+  authorized: boolean;
+  program: WeddingClip | 'holding' | 'intro';
+}
+export interface RomancePlay {
+  messageIds: string[];
+}
+export interface HissPlay {
+  distance: number;
+  volume: number;
+  toyX: number;
+  mood: 'calm' | 'watching' | 'hissing';
+  sampleEventId: string | null;
+  binding: 'back' | 'cover' | 'duet' | null;
+  armed: boolean;
 }
 export interface FreePlay {
   actionId: string;
@@ -62,6 +81,9 @@ export interface PlayerView {
   presentation: Record<string, string | boolean | number>;
   wordPlay?: WordPlay;
   freePlay?: FreePlay;
+  weddingDesk?: WeddingDesk;
+  romancePlay?: RomancePlay;
+  hissPlay?: HissPlay;
 }
 export interface EpisodeSummary { id: EpisodeId; title: string; shortTitle: string; role: string; cta: string; poster: string; color: string; version: string; hook: string; number: string; genre: string }
 export interface TurnInput { requestId: string; expectedRevision: number; stage: number; actionId: string; params: Params }

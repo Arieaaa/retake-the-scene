@@ -3,6 +3,9 @@ import { Play, Phone, Volume2, MessageSquare, ArrowLeft } from 'lucide-react';
 import type { PlayerView } from '../../shared/contracts';
 import Art from './Art';
 import WordBoard from './WordBoard';
+import WeddingDesk from './WeddingDesk';
+import RomancePlay from './RomancePlay';
+import HissPlay from './HissPlay';
 
 export default function Stage({ view, onSound, disabled, onAction }: { view: PlayerView; onSound: () => void; disabled: boolean; onAction: (actionId: string, params: Record<string, string>) => void }) {
   const [chat, setChat] = useState('soda');
@@ -20,9 +23,9 @@ export default function Stage({ view, onSound, disabled, onAction }: { view: Pla
     <div className="stage-heading"><span className="live-dot" /><span>{view.scene.kicker}</span><span className="stage-caption">{view.status === 'ended' ? '最后一个镜头' : `SCENE 0${view.stage}`}</span></div>
     {view.episodeId === 'wedding' && <>
       <Art episode="wedding" view={view} />
-      <div className="prop-panel"><span>婚礼控屏台 / 仅你可见</span><div className="file-row"><Play size={17} /><b>大学短剧_最终版.mp4</b><span>{credits ? '已更新' : '00:38'}</span></div>
+      {view.weddingDesk ? <WeddingDesk view={view} disabled={disabled} onAction={onAction} /> : <div className="prop-panel"><span>婚礼控屏台 / 仅你可见</span><div className="file-row"><Play size={17} /><b>大学短剧_最终版.mp4</b><span>{credits ? '已更新' : '00:38'}</span></div>
         <div className="timeline" aria-label="视频片尾位置"><i /></div><div className="prop-bottom"><span>{credits ? '片尾：本人已确认署名' : p.missing_credit ? '小窗片尾：少了一行名字' : '控台预览不会投到全场大屏'}</span><span>十二桌</span></div>
-      </div>
+      </div>}
     </>}
     {view.episodeId === 'office' && <>
       <Art episode="office" view={view} />
@@ -31,10 +34,11 @@ export default function Stage({ view, onSound, disabled, onAction }: { view: Pla
     {view.episodeId === 'romance' && <>
       <div className="chat-tabs" role="tablist" aria-label="聊天窗口">{[['soda', '汽水'], ['coach', '退堂鼓']].map(([id, label]) => <button key={id} role="tab" aria-selected={activeChat === id} aria-controls={`chat-${id}`} id={`tab-${id}`} disabled={p.activeWindow === 'soda' && id === 'coach'} onClick={() => setChat(id)}><MessageSquare size={16} />{label}</button>)}</div>
       <div className="dual-chats">{[['soda', '汽水'], ['coach', '退堂鼓']].map(([id, label]) => <div key={id} id={`chat-${id}`} role="tabpanel" aria-labelledby={`tab-${id}`} className={`chat-window ${activeChat === id ? 'selected-chat' : ''} ${p.activeWindow === 'soda' && id === 'coach' ? 'inactive-chat' : ''}`}><h3>{label}<small>{p.activeWindow === 'soda' && id === 'coach' ? '已停止发送' : '当前可见消息'}</small></h3><div className="chat-scroll">{view.visibleEvents.filter(e => e.channel === id).map(e => <p key={e.eventId} className={`bubble ${e.actorId === 'player' ? 'own' : ''}`}>{e.text}</p>)}</div></div>)}</div>
+      {view.romancePlay && <RomancePlay view={view} disabled={disabled} onAction={onAction} />}
       {view.inventory.length > 0 && <div className="prop-panel">{view.inventory.map(clue => <p key={clue.id}><b>{clue.id === 'draft' && p.draftSent ? '原稿 · 已发给汽水' : clue.title}</b><br />{clue.text}</p>)}</div>}
     </>}
     {view.episodeId === 'hiss' && <>
-      <div className={`cat-shot ${Number(p.hissCount) ? 'has-hissed' : ''}`} key={`${view.branchId}-${view.revision}`}><Art episode="hiss" view={view} /><div className="video-badge">换好了，老师请。</div><div className="video-subtitle">{Number(p.hissCount) > 0 ? '猫：哈——（朝你）' : '你：这有啥，换我来。'}</div></div>
+      {view.hissPlay ? <>{view.ending && <Art episode="hiss" view={view} />}<HissPlay view={view} disabled={disabled} onAction={onAction} /></> : <div className={`cat-shot ${Number(p.hissCount) ? 'has-hissed' : ''}`} key={`${view.branchId}-${view.revision}`}><Art episode="hiss" view={view} /><div className="video-badge">换好了，老师请。</div><div className="video-subtitle">{Number(p.hissCount) > 0 ? '猫：哈——（朝你）' : '你：这有啥，换我来。'}</div></div>}
       <div className="prop-panel"><span>声控快捷键 · 剧内预制样本</span><div className="wave-row"><button onClick={onSound} aria-label="试听猫的哈气"><Volume2 size={18} /></button><div className="waveform" aria-label={p.sample === 'player_word' ? '玩家念词的声纹波形' : '猫哈气的声纹波形'}>{Array.from({ length: 32 }, (_, i) => <i key={i} style={{ height: `${10 + ((i * (p.sample === 'player_word' ? 7 : 17)) % 30)}px` }} />)}</div><span>00:01</span></div><p>{p.binding ? `已绑定：${({ back: '返回上一页', cover: '定格封面', duet: '左右合拍' } as Record<string, string>)[String(p.binding)]} · ${p.sample === 'player_word' ? '玩家念词' : '猫的哈气'} · ${view.ending ? '已触发' : p.armed ? '已松开，等下一声新哈' : '未匹配，请重新绑定'}` : '录制只收音，松开才生效。无需麦克风权限。'}</p>
         {p.lastGesture && <p className="recorded-performance">最后动作：{({ bow: '鞠躬告辞', hiss_back: '跟猫对哈', move_aside: '移到镜头左边', step_back: '收手后退', freeze: '原地装加载' } as Record<string, string>)[String(p.lastGesture)] ?? p.lastGesture}{playerSpeech && <><br />已录发言：{playerSpeech}</>}</p>}
         {view.ending?.id === 'hiss.cover' && <p className="cover-comment">定格热评：{p.coverComment}</p>}

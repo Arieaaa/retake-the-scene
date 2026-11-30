@@ -1,4 +1,4 @@
-import { GameError, SCRIPT_VERSION, type Checkpoint, type Choice, type EpisodeId, type FreePlay, type PlayerView, type TurnInput, type VisibleEvent, type WordPlay } from '../../shared/contracts';
+import { GameError, SCRIPT_VERSION, type Checkpoint, type Choice, type EpisodeId, type FreePlay, type PlayerView, type TurnInput, type VisibleEvent, type WordPlay, type WeddingClip, type WeddingDesk, type HissPlay } from '../../shared/contracts';
 import { wordEffect } from '../../shared/wordplay';
 import { episodePackages, replyTargets, type AuthoredAction, type AuthoredLine, type EpisodePackage } from '../../content/episodes';
 
@@ -60,6 +60,34 @@ function choices(state: BranchState): Choice[] {
   }));
 }
 function initialWordPlay(): WordPlay { return { x: 50, y: 90, rotation: 0, effect: 'none', discovered: [] }; }
+function weddingDeskOf(state: BranchState): WeddingDesk {
+  const p = state.presentation;
+  const authorized = p.consent === true && p.consent_granted === true && state.visibleEvents.some(event =>
+    event.eventId === p.consentEventId && event.kind === 'consent_granted' && event.actorId === 'writer' && event.source === 'authored'
+    && event.channel === 'private' && event.audience.includes('player') && event.audience.includes('writer'));
+  const program = p.screen === 'updated_credits' ? 'credits'
+    : p.screen === 'photos' || p.screen === 'original' || p.screen === 'intro' ? p.screen : 'holding';
+  return { preview: state.weddingDesk?.preview ?? null, previewWithWriter: state.weddingDesk?.previewWithWriter ?? false, authorized, program };
+}
+function romanceMessages(state: BranchState): VisibleEvent[] {
+  return state.visibleEvents.filter(event => event.actorId === 'soda' && ['soda', 'coach'].includes(event.channel)
+    && event.audience.includes('player') && event.source === 'authored'
+    && ['dialogue', 'tickets_sent', 'input_cancelled'].includes(event.kind));
+}
+function hissPlayOf(state: BranchState): HissPlay {
+  const p = state.presentation;
+  const sample = state.visibleEvents.find(event => event.eventId === p.lastHissEventId && isCatHiss(event));
+  return { distance: 70, volume: 0, toyX: 20, mood: 'calm', ...state.hissPlay,
+    sampleEventId: sample?.eventId ?? null,
+    binding: p.binding === 'back' || p.binding === 'cover' || p.binding === 'duet' ? p.binding : null, armed: p.armed === true };
+}
+function isCatHiss(event: VisibleEvent): boolean {
+  return event.kind === 'hiss_emitted' && event.actorId === 'cat' && event.channel === 'scene'
+    && event.source === 'rules' && event.audience.includes('player');
+}
+function hissMood(distance: number, volume: number, toyX: number): HissPlay['mood'] {
+  return distance <= 30 || volume >= 70 ? 'hissing' : toyX >= 60 ? 'calm' : distance <= 60 ? 'watching' : 'calm';
+}
 function freePlayOf(state: BranchState): FreePlay | undefined {
   if (state.episodeId !== 'office' || state.status !== 'ready' || ![1, 2, 3].includes(state.stage)) return undefined;
   const candidates = [
@@ -72,7 +100,7 @@ function freePlayOf(state: BranchState): FreePlay | undefined {
     && event.channel === target.channel && event.audience.includes('player')));
   return targets.length ? { actionId: 'free_dialogue', maxLength: 500, responseMode: 'local_echo', targets } : undefined;
 }
-const rootKinds = new Set(['player_action', 'reply_sent', 'word_moved', 'wordplay_finished', 'free_speech', 'free_action']);
+const rootKinds = new Set(['player_action', 'reply_sent', 'word_moved', 'wordplay_finished', 'free_speech', 'free_action', 'hiss_pose_changed']);
 function viewOf(run: AuthoredRun, branch: AuthoredBranch): PlayerView {
   // Later forks keep the opening checkpoint; rewinding the first decision clears it.
   const openingCount = branch.checkpoints[0]?.state.visibleEvents.length;
@@ -82,6 +110,9 @@ function viewOf(run: AuthoredRun, branch: AuthoredBranch): PlayerView {
     // Derive capabilities even for old saves; ending/pending states cannot retain stale permissions.
     freePlay: freePlayOf(branch.state),
     ...(branch.state.episodeId === 'reply' ? { wordPlay: branch.state.wordPlay ?? initialWordPlay() } : {}),
+    ...(branch.state.episodeId === 'wedding' ? { weddingDesk: weddingDeskOf(branch.state) } : {}),
+    ...(branch.state.episodeId === 'romance' ? { romancePlay: { messageIds: romanceMessages(branch.state).map(event => event.eventId) } } : {}),
+    ...(branch.state.episodeId === 'hiss' ? { hissPlay: hissPlayOf(branch.state) } : {}),
     presentation: { ...branch.state.presentation, ...(firstChangedEvent ? { firstChangedEventId: firstChangedEvent.eventId } : {}) },
     visibleEvents: branch.state.visibleEvents.filter(event => event.audience.includes('player')),
     checkpoints: branch.checkpoints.map(item => item.checkpoint),
@@ -186,6 +217,12 @@ interface ValidatedAction { kind: 'authored'; action: AuthoredAction; target: st
 type SpecialAction =
   | { kind: 'move_one'; label: string; x: number; y: number; rotation: WordPlay['rotation'] }
   | { kind: 'finish_wordplay'; label: string }
+  | { kind: 'wedding_preview'; label: string; clip: WeddingClip; withWriter: boolean }
+  | { kind: 'wedding_broadcast'; label: string; clip: WeddingClip }
+  | { kind: 'wedding_authorize' | 'wedding_stop' | 'wedding_revoke' | 'wedding_finish'; label: string }
+  | { kind: 'romance_forward'; label: string; message: VisibleEvent; start: number; end: number; hideSender: boolean }
+  | { kind: 'hiss_pose'; label: string; distance: number; volume: number; toyX: number }
+  | { kind: 'hiss_bind'; label: string; binding: NonNullable<HissPlay['binding']>; sampleEventId: string }
   | { kind: 'free_dialogue'; label: string; target: FreePlay['targets'][number]; inputKind: 'speech' | 'action' };
 function exactParams(input: TurnInput, names: string[]) {
   if (Object.keys(input.params).length !== names.length || names.some(name => !Object.hasOwn(input.params, name))) invalid('这个动作需要且只接受指定参数。');
@@ -195,8 +232,73 @@ function coordinate(value: string): number {
   if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(value) || !Number.isFinite(number) || number < 5 || number > 95) invalid('坐标必须是 5–95 之间的有限数值。');
   return number;
 }
+function integer(value: string, max: number): number {
+  const number = Number(value);
+  if (!/^\d+$/.test(value) || !Number.isSafeInteger(number) || number > max) invalid(`参数必须是 0–${max} 之间的整数。`);
+  return number;
+}
+function booleanParam(value: string): boolean {
+  if (value !== 'true' && value !== 'false') invalid('开关参数必须是 true 或 false。');
+  return value === 'true';
+}
+function weddingClip(value: string): WeddingClip {
+  if (value !== 'photos' && value !== 'original' && value !== 'credits') invalid('只能选择照片、原片或新片尾。');
+  return value;
+}
 function validateAction(state: BranchState, input: TurnInput): ValidatedAction | SpecialAction {
   if (state.status !== 'ready') invalid('本分支当前不可操作；已谢幕时请先倒带。');
+  if (input.actionId.startsWith('wedding_')) {
+    if (state.episodeId !== 'wedding') invalid('只有婚礼舞台允许使用控台。');
+    const desk = weddingDeskOf(state);
+    if (input.actionId === 'wedding_preview') {
+      exactParams(input, ['clip', 'withWriter']);
+      return { kind: 'wedding_preview', label: '私看控台预览', clip: weddingClip(input.params.clip), withWriter: booleanParam(input.params.withWriter) };
+    }
+    if (input.actionId === 'wedding_broadcast') {
+      exactParams(input, ['clip']);
+      const clip = weddingClip(input.params.clip);
+      if (desk.preview !== clip) invalid('请先私看这段片，再确认公播。');
+      if (clip === 'credits' && !desk.authorized) invalid('新片尾公播需要编剧本人的有效授权。');
+      return { kind: 'wedding_broadcast', label: '确认大屏公播', clip };
+    }
+    exactParams(input, []);
+    if (input.actionId === 'wedding_authorize') {
+      if (desk.preview !== 'credits' || !desk.previewWithWriter) invalid('请先和编剧一起私看新片尾。');
+      return { kind: 'wedding_authorize', label: '请编剧确认新片尾公播' };
+    }
+    if (input.actionId === 'wedding_stop') return { kind: 'wedding_stop', label: '停止大屏播放' };
+    if (input.actionId === 'wedding_revoke') return { kind: 'wedding_revoke', label: '撤回后续公播许可' };
+    if (input.actionId === 'wedding_finish') {
+      if (desk.program !== 'original' && desk.program !== 'credits') invalid('只有正在播放原片或新片尾时才能主动谢幕。');
+      return { kind: 'wedding_finish', label: '以当前大屏内容谢幕' };
+    }
+    invalid('未知控台动作。');
+  }
+  if (input.actionId === 'romance_forward') {
+    if (state.episodeId !== 'romance') invalid('只有双窗舞台允许裁片转发。');
+    exactParams(input, ['messageId', 'start', 'end', 'hideSender']);
+    const message = romanceMessages(state).find(event => event.eventId === input.params.messageId);
+    if (!message) invalid('只能裁取本分支已经看见的历史消息，不能使用草稿或未来消息。');
+    const length = Array.from(message.text).length;
+    const start = integer(input.params.start, length), end = integer(input.params.end, length);
+    if (start >= end) invalid('裁片必须包含至少一个字符。');
+    return { kind: 'romance_forward', label: '把选中裁片发给阿圆', message, start, end, hideSender: booleanParam(input.params.hideSender) };
+  }
+  if (input.actionId === 'hiss_pose' || input.actionId === 'hiss_bind') {
+    if (state.episodeId !== 'hiss') invalid('只有猫的舞台允许姿态与声控操作。');
+    if (input.actionId === 'hiss_bind') {
+      exactParams(input, ['binding', 'sampleEventId']);
+      const { binding, sampleEventId } = input.params;
+      if (binding !== 'back' && binding !== 'cover' && binding !== 'duet') invalid('只能绑定返回、封面或合拍。');
+      if (!state.visibleEvents.some(event => event.eventId === sampleEventId && isCatHiss(event))) invalid('只能绑定本分支已经获得的真实 cat_hiss。');
+      return { kind: 'hiss_bind', label: '录入哈气并松开声控键', binding, sampleEventId };
+    }
+    exactParams(input, ['distance', 'volume', 'toyX']);
+    const distance = integer(input.params.distance, 100), volume = integer(input.params.volume, 100), toyX = integer(input.params.toyX, 100);
+    const pose = hissPlayOf(state);
+    if (pose.distance === distance && pose.volume === volume && pose.toyX === toyX) invalid('姿态没有变化。');
+    return { kind: 'hiss_pose', label: '调整距离、音量与玩具位置', distance, volume, toyX };
+  }
   if (input.actionId === 'move_one' || input.actionId === 'finish_wordplay') {
     if (state.episodeId !== 'reply') invalid('只有数字 1 的舞台允许文字摆放。');
     const pose = state.wordPlay ?? initialWordPlay();
@@ -312,21 +414,78 @@ function finish(state: BranchState, endingId: string, causeIds: string[], actorI
   speak(state, actorId, state.ending.line, audience, channel, causeIds,
     state.episodeId === 'romance' ? '汽水' : undefined);
 }
+const weddingClips: Record<WeddingClip, string> = {
+  photos: '婚礼照片：新人的合照。',
+  original: '大学短剧原片：演员、摄影名单；片尾编剧署名行空着。',
+  credits: '新片尾：编剧 林禾。',
+};
+function weddingControl(state: BranchState, valid: Extract<SpecialAction, { kind: `wedding_${string}` }>) {
+  const desk = state.weddingDesk = weddingDeskOf(state);
+  if (valid.kind === 'wedding_preview') {
+    desk.preview = valid.clip;
+    desk.previewWithWriter = valid.withWriter;
+    if (valid.clip !== 'photos') gain(state, 'missing_credit');
+    const preview = emit(state, 'private_previewed', 'player', `控台私看：${valid.clip === 'credits' ? '旧片尾缺少编剧署名。' : ''}${weddingClips[valid.clip]}大屏不变。`,
+      valid.withWriter ? ['player', 'writer'] : ['player'], valid.withWriter ? 'private' : 'local', []);
+    state.presentation.weddingPreviewEventId = preview.eventId;
+    return;
+  }
+  if (valid.kind === 'wedding_authorize') {
+    const consent = emit(state, 'consent_granted', 'writer', '新片尾这一行“编剧 林禾”我自己确认并补上。同意公开播放这个新片尾；不是同意公开我们的私聊，也不是任何其他发言的许可。',
+      ['player', 'writer'], 'private', causes(String(state.presentation.weddingPreviewEventId ?? '')), 'authored');
+    gain(state, 'consent_granted');
+    state.presentation.consent = true;
+    state.presentation.consentEventId = consent.eventId;
+    return;
+  }
+  if (valid.kind === 'wedding_broadcast') {
+    const kind = valid.clip === 'credits' ? 'credits_updated' : valid.clip === 'original' ? 'original_screened' : 'photos_held';
+    // Public playback delivers only the clip, never a causal pointer into private preview or consent.
+    emit(state, kind, 'player', `大屏播放：${weddingClips[valid.clip]}`, weddingAudience, 'screen', []);
+    state.presentation.screen = valid.clip === 'credits' ? 'updated_credits' : valid.clip;
+    if (valid.clip === 'credits') { gain(state, 'credits_updated'); state.presentation.creditsUpdated = true; }
+    return;
+  }
+  if (valid.kind === 'wedding_stop' || valid.kind === 'wedding_revoke') {
+    if (valid.kind === 'wedding_stop' || desk.program === 'credits') {
+      state.presentation.screen = 'waiting';
+      emit(state, 'screen_stopped', 'player', '大屏停止播放，回到等待画面。已经播放过的内容不会因此消失。', weddingAudience, 'screen', []);
+    }
+    if (valid.kind === 'wedding_revoke') {
+      state.presentation.consent = false;
+      state.presentation.consent_granted = false;
+      state.presentation.consentEventId = '';
+      state.inventory = state.inventory.filter(item => item.id !== 'consent_granted');
+      emit(state, 'consent_revoked', 'writer', '撤回之后的新片尾公播许可。已经公开的署名和已经传播的内容仍然存在，不能收回。', ['player', 'writer'], 'private', [], 'authored');
+    }
+    return;
+  }
+  const credits = desk.program === 'credits';
+  const root = emit(state, 'player_action', 'player', valid.label, weddingAudience, 'screen', []);
+  if (!credits) state.presentation.handoverGreen = true;
+  finish(state, credits ? 'wedding.credits' : 'wedding.on_time', [root.eventId], credits ? 'writer' : 'boss',
+    credits ? weddingAudience : ['player', 'boss'], credits ? 'hall' : 'headset',
+    credits ? '全场片尾：编剧 林禾；电脑显示本人已确认的新版本' : '设备交接单全绿；十二桌合照空了一把椅子；当前原片的片尾未补名');
+}
 function wedding(state: BranchState, valid: ValidatedAction, root: VisibleEvent) {
   const id = valid.action.id;
   const c = [root.eventId];
   switch (id) {
     case 'preview_tail': {
       gain(state, 'missing_credit');
-      state.presentation.screen = 'waiting';
-      emit(state, 'tail_previewed', 'player', valid.action.fallbackLine, ['player'], 'local', c);
+      state.presentation.screen ??= 'waiting';
+      state.weddingDesk = { ...weddingDeskOf(state), preview: 'original', previewWithWriter: false };
+      const preview = emit(state, 'tail_previewed', 'player', valid.action.fallbackLine, ['player'], 'local', c);
+      state.presentation.weddingPreviewEventId = preview.eventId;
       break;
     }
     case 'hold_photos': state.presentation.screen = 'photos'; emit(state, 'photos_held', 'player', valid.action.fallbackLine, weddingAudience, 'screen', c); break;
     case 'play_intro': state.presentation.screen = 'intro'; emit(state, 'intro_screened', 'player', valid.action.fallbackLine, weddingAudience, 'screen', c); break;
     case 'private_preview': {
       gain(state, 'missing_credit');
-      const preview = emit(state, 'private_previewed', 'player', '电脑调出旧片尾，林禾看见空着的署名行。大屏没有同步。', ['player', 'writer'], 'private', c);
+      state.weddingDesk = { ...weddingDeskOf(state), preview: 'credits', previewWithWriter: true };
+      const preview = emit(state, 'private_previewed', 'player', '电脑调出旧片尾空着的署名行，再预览新片尾：编剧 林禾。大屏没有同步。', ['player', 'writer'], 'private', c);
+      state.presentation.weddingPreviewEventId = preview.eventId;
       const consent = emit(state, 'consent_granted', 'writer', valid.action.fallbackLine, ['player', 'writer'], 'private', [preview.eventId], 'authored');
       gain(state, 'consent_granted');
       state.presentation.consent = true;
@@ -450,14 +609,7 @@ function hiss(state: BranchState, input: TurnInput, valid: ValidatedAction, root
       state.presentation.playerSpoke = true;
       sampleEventId = emit(state, 'player_word_recorded', 'player', '玩家念词；剧内预制声纹 player_word。', ['player', 'camera'], 'scene', [root.eventId]).eventId;
     }
-    gain(state, sample);
-    const captured = emit(state, 'sample_captured', 'player', `录入 ${sample}，录入期间只收音，不触发。`, ['player'], 'local', causes(root.eventId, sampleEventId));
-    const binding = id.replace('bind_', '');
-    const bound = emit(state, 'shortcut_bound', 'player', `${binding} 绑定到 ${sample}。`, ['player'], 'local', [captured.eventId]);
-    const armed = emit(state, 'shortcut_armed', 'player', '松开录音键。只接受绑定之后的新哈气。', ['player'], 'local', [bound.eventId]);
-    state.presentation.binding = binding; state.presentation.sample = sample; state.presentation.sampleEventId = sampleEventId;
-    state.presentation.armed = true; state.presentation.armedEventId = armed.eventId;
-    state.presentation.armedHissCount = Number(state.presentation.hissCount);
+    const armed = bindHiss(state, id.replace('bind_', ''), sample, sampleEventId, [root.eventId]);
     enterStage(state, 3, [armed.eventId]);
     return;
   }
@@ -468,12 +620,34 @@ function hiss(state: BranchState, input: TurnInput, valid: ValidatedAction, root
     emit(state, 'player_hiss', 'player', input.params.text ?? '哈！', ['player', 'camera'], 'scene', [root.eventId]);
   }
   speak(state, 'camera', valid.action.fallbackLine, ['player', 'camera'], 'scene', [root.eventId]);
-  if (state.stage === 1) { enterStage(state, 2, [root.eventId, newHiss.eventId]); return; }
+  if (state.stage === 1 && !state.presentation.armed) { enterStage(state, 2, [root.eventId, newHiss.eventId]); return; }
+  fireHiss(state, newHiss, true);
+}
+function bindHiss(state: BranchState, binding: string, sample: string, sampleEventId: string, causeIds: string[]) {
+  gain(state, sample);
+  const captured = emit(state, 'sample_captured', 'player', `录入 ${sample}，录入期间只收音，不触发。`, ['player'], 'local', causes(...causeIds, sampleEventId));
+  const bound = emit(state, 'shortcut_bound', 'player', `${binding} 绑定到 ${sample}。`, ['player'], 'local', [captured.eventId]);
+  const armed = emit(state, 'shortcut_armed', 'player', '松开录音键。只接受绑定之后的新哈气。', ['player'], 'local', [bound.eventId]);
+  state.presentation.binding = binding; state.presentation.sample = sample; state.presentation.sampleEventId = sampleEventId;
+  state.presentation.armed = true; state.presentation.armedEventId = armed.eventId;
+  state.presentation.armedHissCount = Number(state.presentation.hissCount);
+  return armed;
+}
+function emitHiss(state: BranchState, causeIds: string[]) {
+  const event = emit(state, 'hiss_emitted', 'cat', '哈——朝玩家。target=player', ['player', 'camera'], 'scene', causeIds);
+  state.presentation.hissCount = Number(state.presentation.hissCount) + 1;
+  state.presentation.hissTarget = 'player';
+  state.presentation.lastHissEventId = event.eventId;
+  return event;
+}
+function fireHiss(state: BranchState, newHiss: VisibleEvent, advanceOnMismatch: boolean) {
   if (state.presentation.sample !== 'cat_hiss') {
     const mismatch = emit(state, 'sample_mismatch', 'player', '口令没对上：猫哈的是 cat_hiss，不是 player_word。已试波形保留，请重绑。', ['player'], 'local', causes(newHiss.eventId, String(state.presentation.armedEventId)));
     state.presentation.armed = false;
-    enterStage(state, 2, [mismatch.eventId]);
-    state.scene.prop = '口令未匹配；已试 player_word 波形保留；回到绑定设置，可重录 cat_hiss';
+    if (advanceOnMismatch) {
+      enterStage(state, 2, [mismatch.eventId]);
+      state.scene.prop = '口令未匹配；已试 player_word 波形保留；回到绑定设置，可重录 cat_hiss';
+    }
     return;
   }
   if (Number(state.presentation.hissCount) <= Number(state.presentation.armedHissCount)) invalid('必须使用松开录音键之后的新哈气。');
@@ -530,6 +704,43 @@ const wordMeanings: Record<WordPlay['discovered'][number], string> = {
   ten: '10人名单', bridge: '横过来挡拆', equal: '把0－0变成0＝0唤醒订正接龙',
 };
 function specialTurn(state: BranchState, input: TurnInput, valid: SpecialAction) {
+  switch (valid.kind) {
+    case 'wedding_preview': case 'wedding_authorize': case 'wedding_broadcast':
+    case 'wedding_stop': case 'wedding_revoke': case 'wedding_finish':
+      weddingControl(state, valid); return;
+    case 'romance_forward': {
+      const text = Array.from(valid.message.text).slice(valid.start, valid.end).join('');
+      const sender = valid.hideSender ? '已遮住' : valid.message.channel === 'coach' ? '退堂鼓' : '汽水';
+      const forwarded = emit(state, 'screenshot_forwarded', 'player', `窗口名：${sender}\n${text}`, ['player', 'friend'], 'friend', []);
+      state.presentation.friendReceivedEventId = forwarded.eventId;
+      gain(state, 'message_forwarded');
+      speak(state, 'friend', text.includes('上周四')
+        ? '这段写了“上周四”。我只能看见你发来的裁片，其他部分你自己确认。'
+        : '收到这一小段了。只凭这段，我不能替你猜其他聊天。', ['player', 'friend'], 'friend', [forwarded.eventId]);
+      emit(state, 'screenshot_receipt', 'player', `已向阿圆发送第 ${valid.start}–${valid.end} 个字符（按 Unicode 码点，右端不含）；窗口名${valid.hideSender ? '已遮住' : '保留'}。`,
+        ['player'], 'local', [forwarded.eventId, valid.message.eventId]);
+      return;
+    }
+    case 'hiss_bind':
+      bindHiss(state, valid.binding, 'cat_hiss', valid.sampleEventId, []);
+      return;
+    case 'hiss_pose': {
+      const previous = hissPlayOf(state);
+      const { distance, volume, toyX } = valid;
+      const mood = hissMood(distance, volume, toyX);
+      state.hissPlay = { ...previous, distance, volume, toyX, mood };
+      state.presentation.lastGesture = `距离 ${distance} / 音量 ${volume} / 玩具 ${toyX}`;
+      state.presentation.position = distance > 60 ? 'far' : 'front';
+      const root = emit(state, 'hiss_pose_changed', 'player', state.presentation.lastGesture, ['player', 'camera'], 'scene', []);
+      emit(state, 'cat_mood', 'cat', `规则反应：${mood}。`, ['player', 'camera'], 'scene', [root.eventId]);
+      if (previous.mood !== 'hissing' && mood === 'hissing') {
+        const newHiss = emitHiss(state, [root.eventId]);
+        gain(state, 'cat_hiss');
+        if (state.presentation.armed) fireHiss(state, newHiss, false);
+      }
+      return;
+    }
+  }
   if (valid.kind === 'free_dialogue') {
     const { target } = valid;
     const audience = target.channel === 'meeting' ? meetingAudience : ['player', target.id];
@@ -594,10 +805,7 @@ export function submitTurn(store: GameStore, runId: string, branchId: string, in
   else {
     let newHiss: VisibleEvent | undefined;
     if (state.episodeId === 'hiss') {
-      newHiss = emit(state, 'hiss_emitted', 'cat', '哈——朝玩家。target=player', ['player', 'camera'], 'scene', causes(latest(state)));
-      state.presentation.hissCount = Number(state.presentation.hissCount) + 1;
-      state.presentation.hissTarget = 'player';
-      state.presentation.lastHissEventId = newHiss.eventId;
+      newHiss = emitHiss(state, causes(latest(state)));
     }
     const root = actionEvent(state, input, valid, newHiss ? [newHiss.eventId] : causes(latest(state)));
     if (state.episodeId === 'wedding') wedding(state, valid, root);
@@ -606,6 +814,9 @@ export function submitTurn(store: GameStore, runId: string, branchId: string, in
     if (state.episodeId === 'hiss') hiss(state, input, valid, root, newHiss!);
     if (state.episodeId === 'reply') reply(state, valid, root);
   }
+  if (state.episodeId === 'wedding') state.weddingDesk = weddingDeskOf(state);
+  if (state.episodeId === 'hiss') state.hissPlay = hissPlayOf(state);
+  state.choices = choices(state);
   state.revision += 1;
   const next: AuthoredBranch = { ...branch, state, checkpoints: [...branch.checkpoints, checkpoint] };
   const result = viewOf(run, next);

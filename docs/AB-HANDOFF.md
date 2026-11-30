@@ -1,6 +1,44 @@
 # A/B 交流与交接
 
-更新时间：2026-11-21（北京时间）。B 工作分支：`codex/b-server-foundation`，基于 A 的 `codex/a-playable-platform` / `259c8e2`。A 负责玩家体验与剧包，B 负责可信服务端、云角色、存储和最终发布。下文11月19–20日记录保留为A历史基线，当前B状态以上方新增记录与B待办表为准；未实测不能写通过。
+更新时间：2026-11-23。A 工作分支 `codex/a-playable-platform` 已快进接入 B 的 `f816f44`，在真实本地 HTTP + SQLite 上推进独立玩法。A 负责玩家体验与剧包，B 负责可信服务端、云角色、存储和最终发布。下文11月19–21日记录为历史基线，当前进度以本节为准；未实测不能写通过。
+
+## A 接入 B 后的独立玩法（2026-11-23）
+
+本轮由用户授权并行开发婚礼、网恋、猫；不等待云端，不合入 main、不发布站点、不申请凭证或调用真实角色。协议增至 **1.2**，原剧包 **1.0.0** 和原15条验收 JSON 不变。新交互仅在服务器提供 `weddingDesk`、`romancePlay`、`hissPlay` 时出现，原剧情节点保留为可选路径。成功操作仍使用原 `/turns`、请求幂等、revision、检查点和CAS；独立操作不自动消耗三幕节点。
+
+### 动作与受众边界
+
+| 玩法 | 动作与字符串参数 | 可见结果 / 前置条件 |
+|---|---|---|
+| 婚礼私看 | `wedding_preview {clip,withWriter}` | clip=photos/original/credits；withWriter=true/false；仅自己或与林禾私看，不改变公屏 |
+| 婚礼授权 | `wedding_authorize {}` | 当前私看新片尾且林禾在场，才由编剧预写确认片尾补名与公播许可；不是自由台词或一切公开发言许可 |
+| 婚礼公播 | `wedding_broadcast {clip}` | 只能播放已私看的同片；新片尾必须有效许可；前端另有可取消的公播确认，公播本身不谢幕 |
+| 停播 / 撤权 | `wedding_stop {}` / `wedding_revoke {}` | 停播不清许可；撤销后续许可使新片尾停播，不抹除历史已公开信息 |
+| 婚礼收场 | `wedding_finish {}` | 当前公屏为原片或获许可的新片尾，明确谢幕，复用相应原结局 |
+| 网恋裁片 | `romance_forward {messageId,start,end,hideSender}` | 仅本分支已可见且能力列表允许的历史消息；Unicode码点[start,end)，非空；hideSender=true/false；固定发给阿圆，只送裁片及未遮住的窗口名，绝不附带整窗或草稿 |
+| 猫的空间 | `hiss_pose {distance,volume,toyX}` | 三项为0–100整数；草稿调节不写入，确认才落位；不使用麦克风 |
+| 猫的绑定 | `hiss_bind {binding,sampleEventId}` | back/cover/duet，引用本分支已发生的猫哈；绑定期间不触发，之后的新哈才执行 |
+
+猫的初始姿态为距离70、虚拟音量0、玩具横坐标20。距离≤30或音量≥70进入哈气；持续哈气不反复产生新样本，退远安静解除后才可再触发。未哈气时玩具在右侧（toyX≥60）可吸引注意，距离≤60则保持观察。规则反应标记 rules，预写对白标记 authored，没有实时NPC。
+
+请求示例（其余仍提供当前 requestId/expectedRevision/stage）：
+
+```json
+[
+  {"actionId":"wedding_preview","params":{"clip":"credits","withWriter":"true"}},
+  {"actionId":"romance_forward","params":{"messageId":"本分支可见消息ID","start":"0","end":"2","hideSender":"true"}},
+  {"actionId":"hiss_pose","params":{"distance":"20","volume":"0","toyX":"20"}}
+]
+```
+
+成功为200 PlayerView；未经授权公播、越界裁片、跨局或倒带未来消息、未变化姿态、错误样本和谢幕后操作均422且不写入；已提交请求同号同参重放，异参同号或过期revision为409。裁片回执的kind为`screenshot_forwarded`，阿圆只根据实际投递片段作编剧预写反馈；因果引用不隐式投递未转发原文。
+
+### 验证与剩余项
+
+本轮验证已完成（2026-11-30，本机环境）：235项单测通过（含新增28项三机制真实 handler + SQLite 检查、1项磁盘SQLite关闭重开后授权/裁片回执/下一声绑定保留检查）；9项真实本地后端 Chrome 浏览器检查通过（`tests/server/props.spec.ts` 6项＋原 `browser.spec.ts` 3项），覆盖婚礼私看→授权→公播二次确认取消零写→断网重试原操作→谢幕→倒带隔离与旧线保留、网恋遮名裁片实际投递与刷新回执、猫键盘连续调节/持续哈不重复触发/绑定后下一声谢幕，以及三舞台360×780、640×360、900×1200、1440×900四尺寸无横滚；原105项浏览器回归全部通过（其中婚礼结局断言改为PROGRAM窗语义、猫样本选择器改为 `.sample-picker select` 精确定位、等待期断言改为“剧情选项为零且全部道具按钮禁用”，均保留原语义）。`build:site`、`build:authored`、`build:function` 与严格类型检查通过。`test:backend:e2e` 自动启动独立内存SQLite，磁盘重开测试使用自建临时数据库并清理，不触碰开发存档。以上均为本机证据，不代表云端或实体手机验收。
+
+上轮验收 B 的两项问题仍归 B 跟进：文字连续移动41次后2 MiB容量可能同时阻止谢幕；已成功转发后，同requestId删除必需参数被服务层提前返回422而非409。本轮不改其存储配额或幂等分类策略，新独立交互同样受存档容量约束，不能宣传无限探索。真实双角色、持久异步任务、托管数据库CAS、公开候选地址、实体手机和盲玩仍未验收。
+
 
 ## B 服务端基础（2026-11-21）
 

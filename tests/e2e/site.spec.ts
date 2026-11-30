@@ -675,7 +675,7 @@ for (const caseId of ['wedding-01', 'office-01', 'romance-02', 'hiss-01', 'reply
         const before = submissions.length;
         let params: TurnInput['params'] = choice.targets?.length ? { target: choice.targets[0].id } : {};
         if (episodeId === 'hiss' && turn.stage === 2) {
-          await expect(page.getByRole('combobox')).toHaveValue('cat_hiss');
+          await expect(page.locator('.sample-picker select')).toHaveValue('cat_hiss');
           params.sample = 'cat_hiss';
         }
         const button = page.locator(`[data-action="${turn.actionId}"]`);
@@ -720,7 +720,8 @@ for (const caseId of ['wedding-01', 'office-01', 'romance-02', 'hiss-01', 'reply
       await expect(pending).toContainText('演员正在接戏');
       await expect(pending).toContainText('离开或刷新后，可以回来继续这一拍');
       await expect(page.locator('.dialogue-line p')).toHaveText(opening.visibleEvents.map(event => event.text));
-      await expect(page.locator('[data-action]')).toHaveCount(0);
+      await expect(page.locator('.choices [data-action]')).toHaveCount(0);
+      for (const action of await page.locator('[data-action]').all()) await expect(action).toBeDisabled();
       await expect(page.getByRole('button', { name: '倒带', exact: true })).toBeDisabled();
       await expect(fallback).toHaveCount(0);
       await expect(keepWaiting).toHaveCount(0);
@@ -762,7 +763,8 @@ for (const caseId of ['wedding-01', 'office-01', 'romance-02', 'hiss-01', 'reply
       const readsBeforeReload = reads.length;
       await page.reload();
       await expect(pending).toContainText(active.label);
-      await expect(page.locator('[data-action]')).toHaveCount(0);
+      await expect(page.locator('.choices [data-action]')).toHaveCount(0);
+      for (const action of await page.locator('[data-action]').all()) await expect(action).toBeDisabled();
       await expect(page.locator('.dialogue-line p')).toHaveText(opening.visibleEvents.map(event => event.text));
       await expect(page.getByRole('button', { name: '倒带', exact: true })).toBeDisabled();
       await expect(fallback).toBeEnabled();

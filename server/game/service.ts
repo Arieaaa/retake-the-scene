@@ -18,6 +18,9 @@ function present(view: PlayerView): PlayerView {
     checkpoints: view.checkpoints, branches: view.branches, activeRequest: null, ending: view.ending,
     presentation: { ...view.presentation, mode: 'site', sourceLabel: '服务端存档 · 编剧预写（非实时 NPC）' },
     ...(view.wordPlay ? { wordPlay: view.wordPlay } : {}),
+    ...(view.weddingDesk ? { weddingDesk: view.weddingDesk } : {}),
+    ...(view.romancePlay ? { romancePlay: view.romancePlay } : {}),
+    ...(view.hissPlay ? { hissPlay: view.hissPlay } : {}),
   };
 }
 

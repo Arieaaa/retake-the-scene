@@ -540,7 +540,7 @@ describe('public wordplay geometry and rule-owned poses', () => {
     turn(store, view, 'move_one', { x: String(x), y: String(y), rotation: String(rotation) });
 
   it('extends only the contract version, preserving the original script oracle', () => {
-    expect(CONTRACT_VERSION).toBe('1.1');
+    expect(CONTRACT_VERSION).toBe('1.2');
     expect(SCRIPT_VERSION).toBe('1.0.0');
     expect(WORD_ZONES).toEqual([
       { id: 'ten', x: 28, y: 25, width: 32, height: 22, rotation: 0 },

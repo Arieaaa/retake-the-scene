@@ -49,8 +49,9 @@ for (const scenario of acceptance.cases) {
     };
     if (props[scenario.expected.endingId]) await expect(page.locator(`[data-prop="${props[scenario.expected.endingId]}"]`)).toHaveCount(1);
     if (scenario.expected.endingId === 'wedding.credits') {
-      await expect(page.locator('.prop-bottom')).toContainText('本人已确认署名');
-      await expect(page.locator('.prop-bottom')).not.toContainText('少了一行');
+      await expect(page.locator('.wedding-program')).toContainText('本人确认的新片尾');
+      await expect(page.locator('.wedding-program')).toContainText('林禾确认的署名');
+      await expect(page.locator('.wedding-program')).not.toContainText('少了一行');
     }
     if (scenario.expected.endingId === 'romance.bbq') {
       await expect(page.locator('.stage .prop-panel')).toContainText('原稿 · 已发给汽水');
@@ -271,12 +272,12 @@ test('猫样本不匹配可重录，自由姿态与静音不依赖麦克风', as
   await page.getByLabel('你的动作').fill('我往后退一步，静静看着它');
   await page.getByRole('button', { name: '确认行动' }).click();
   await expect(page.locator('[data-action="bind_back"]')).toBeEnabled();
-  await page.getByRole('combobox').selectOption('player_word');
+  await page.locator('.sample-picker select').selectOption('player_word');
   await page.locator('[data-action="bind_back"]').click();
   await expect(page.locator('[data-action="bow"]')).toBeEnabled();
   await page.locator('[data-action="bow"]').click();
   await expect(page.locator('[data-action="bind_back"]')).toBeEnabled();
-  await page.getByRole('combobox').selectOption('cat_hiss');
+  await page.locator('.sample-picker select').selectOption('cat_hiss');
   await page.locator('[data-action="bind_back"]').click();
   await expect(page.locator('[data-action="bow"]')).toBeEnabled();
   await page.locator('[data-action="bow"]').click();
@@ -291,14 +292,14 @@ test('猫回环后完整对白可回看，倒带与旧线各保留自己的记�
   const opening = await page.locator('.dialogue-line p').allTextContents();
   await page.locator('[data-action="step_back"]').click();
   await expect(page.locator('[data-action="bind_back"]')).toBeEnabled();
-  await page.getByRole('combobox').selectOption('player_word');
+  await page.locator('.sample-picker select').selectOption('player_word');
   for (let loop = 0; loop < 2; loop++) {
     await page.locator('[data-action="bind_back"]').click();
     await expect(page.locator('[data-action="bow"]')).toBeEnabled();
     await page.locator('[data-action="bow"]').click();
     await expect(page.locator('[data-action="bind_back"]')).toBeEnabled();
   }
-  await page.getByRole('combobox').selectOption('cat_hiss');
+  await page.locator('.sample-picker select').selectOption('cat_hiss');
   await page.locator('[data-action="bind_back"]').click();
   await expect(page.locator('[data-action="bow"]')).toBeEnabled();
   await page.locator('[data-action="bow"]').click();

@@ -1,0 +1,161 @@
+:is(.romance-play, .hiss-play) {
+  width: 100%;
+  max-width: 680px;
+  min-width: 0;
+  margin-inline: auto;
+  color: var(--site-fg, #f3f0e3);
+  background: var(--site-surface, #252b23);
+  border: 1px solid var(--site-border, #43493b);
+  border-radius: var(--site-radius, 12px);
+  font-family: var(--site-font, 'PingFang SC', system-ui, sans-serif);
+  font-size: 14px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  isolation: isolate;
+}
+
+:is(.romance-play, .hiss-play) *,
+:is(.romance-play, .hiss-play) *::before,
+:is(.romance-play, .hiss-play) *::after { box-sizing: border-box; }
+:is(.romance-play, .hiss-play) :is(h2, h3, p, figure) { margin: 0; }
+:is(.romance-play, .hiss-play) h2 { font-size: clamp(19px, 2.2vw, 25px); font-weight: 600; line-height: 1.5; letter-spacing: -.025em; }
+:is(.romance-play, .hiss-play) h3 { font-size: 15px; font-weight: 600; line-height: 1.6; }
+:is(.romance-play, .hiss-play) p { line-height: 1.8; }
+:is(.romance-play, .hiss-play) :is(button, input, select) { font: inherit; }
+:is(.romance-play, .hiss-play) :is(button, select) { min-width: 44px; min-height: 44px; border: 1px solid var(--site-border, #43493b); border-radius: 7px; color: var(--site-fg, #f3f0e3); background: var(--site-bg, #191d18); }
+:is(.romance-play, .hiss-play) button { padding: 10px 14px; cursor: pointer; line-height: 1.5; transition: background-color 160ms, border-color 160ms; }
+:is(.romance-play, .hiss-play) select { display: block; width: 100%; max-width: 100%; padding: 11px 30px 11px 12px; font-size: 16px; text-overflow: ellipsis; cursor: pointer; }
+:is(.romance-play, .hiss-play) input { accent-color: var(--site-accent, #d9e88b); }
+:is(.romance-play, .hiss-play) input[type='range'] { display: block; width: 100%; min-width: 0; min-height: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 4px; background: transparent; cursor: pointer; }
+:is(.romance-play, .hiss-play) :is(button, input, select):disabled { cursor: not-allowed; opacity: .5; }
+:is(.romance-play, .hiss-play) :is(button, input, select, [tabindex]):focus-visible { outline: 3px solid var(--site-accent, #d9e88b); outline-offset: 3px; }
+:is(.romance-play, .hiss-play) :is(.romance-play-primary, .hiss-play-primary) { color: var(--site-on-accent, #202b1c); background: var(--site-accent, #d9e88b); border-color: transparent; font-weight: 600; }
+:is(.romance-play-fields, .hiss-play-fields) { min-width: 0; margin: 0; padding: 0; border: 0; }
+:is(.romance-play-fields, .hiss-play-fields) legend { max-width: 100%; padding: 0; margin-bottom: 12px; font-size: 15px; font-weight: 600; }
+:is(.romance-play-heading, .hiss-play-heading) { padding: 20px 20px 16px; }
+:is(.romance-play-eyebrow, .hiss-play-eyebrow) { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px 12px; margin-bottom: 10px; font-size: 11px; letter-spacing: .04em; color: var(--site-muted, #b8bdae); }
+:is(.romance-play-eyebrow, .hiss-play-eyebrow) > span:first-child { color: var(--site-accent, #d9e88b); }
+:is(.romance-play, .hiss-play) :is(.romance-play-note, .hiss-play-note) { color: var(--site-muted, #b8bdae); font-size: 12px; line-height: 1.8; }
+:is(.romance-play-field, .hiss-play-field) { display: grid; min-width: 0; gap: 7px; }
+:is(.romance-play-actions, .hiss-play-actions) { display: flex; flex-wrap: wrap; gap: 8px; }
+:is(.romance-play-actions, .hiss-play-actions) > button { flex: 1 1 145px; }
+
+/* The lavender source stays separate from the actual delivery receipt. */
+.romance-play-editor { padding: 0 20px 20px; }
+.romance-play-fields > .romance-play-note { margin-top: 10px; }
+.romance-play-source { max-height: 190px; overflow: auto; margin: 16px 0; padding: 13px 14px; color: #56465d; background: #e7deeb; border: 1px solid #b8a6c1; border-radius: 7px; scrollbar-gutter: stable; }
+.romance-play-source > span { display: block; margin-bottom: 7px; font-size: 11px; color: #604b6c; }
+.romance-play-source > p { white-space: pre-wrap; font-size: 14px; }
+.romance-play-source mark { padding: 1px 0; color: #36243e; background: #c8b3d6; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.romance-play .romance-play-source:focus-visible { outline-color: #cbb1dc; }
+.romance-play-ranges { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.romance-play-ranges label { min-width: 0; font-size: 13px; }
+.romance-play-ranges output { float: right; color: var(--site-accent, #d9e88b); font-family: ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.romance-play-checkbox { display: flex; align-items: center; min-height: 56px; gap: 10px; width: fit-content; max-width: 100%; padding: 6px 0; cursor: pointer; }
+.romance-play .romance-play-checkbox input { flex: 0 0 24px; width: 24px; height: 24px; min-height: 24px; margin: 0; padding: 0; }
+.romance-play-checkbox > span { font-size: 14px; }
+.romance-play-checkbox small { display: block; margin-top: 2px; font-size: 11px; color: var(--site-muted, #b8bdae); }
+.romance-play-fields:disabled .romance-play-checkbox { cursor: not-allowed; }
+.romance-play-preview { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--site-border, #43493b); }
+.romance-play-preview-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px; margin-bottom: 8px; }
+.romance-play-preview-heading > span { padding: 2px 8px; color: var(--site-accent, #d9e88b); border: 1px dashed var(--site-accent, #d9e88b); border-radius: 4px; font-size: 11px; }
+.romance-play-card { margin: 16px 0; border: 1px solid #a48caf; border-radius: 9px; background: #f1eaf3; color: #392b40; overflow: hidden; }
+.romance-play-card > header { padding: 11px 15px; background: #604b6c; color: #fff4ff; font-size: 13px; font-weight: 600; white-space: pre-wrap; }
+.romance-play-card > p { min-height: 74px; padding: 17px 15px; white-space: pre-wrap; font-size: 16px; line-height: 1.85; }
+.romance-play-preview > button { width: 100%; }
+.romance-play-confirmation { margin-top: 14px; padding: 15px; border: 1px solid var(--site-accent, #d9e88b); border-radius: 8px; background: var(--site-bg, #191d18); }
+.romance-play-confirmation > h3 { color: var(--site-accent, #d9e88b); }
+.romance-play-confirmation > p { margin: 9px 0 14px; font-size: 13px; }
+.romance-play-receipts { padding: 18px 20px 20px; border-top: 1px solid var(--site-border, #43493b); }
+.romance-play-receipts > .romance-play-note { margin-top: 6px; }
+.romance-play-receipt-scroll { max-height: 340px; margin-top: 15px; padding: 3px; overflow: auto; scrollbar-gutter: stable; }
+.romance-play-receipt-scroll ol { display: grid; gap: 14px; list-style: none; margin: 0; padding: 0; }
+.romance-play-receipt-scroll li { min-width: 0; padding: 10px 12px; border-left: 2px solid var(--site-border, #43493b); background: var(--site-bg, #191d18); }
+.romance-play-receipt-scroll li[data-kind='screenshot_forwarded'] { border-color: var(--site-accent, #d9e88b); }
+.romance-play-receipt-scroll li > span { font-size: 11px; color: var(--site-accent, #d9e88b); }
+.romance-play-receipt-scroll li > p { margin-top: 6px; white-space: pre-wrap; font-size: 14px; }
+.romance-play .romance-play-empty { margin-top: 14px; padding: 12px; border: 1px dashed var(--site-border, #43493b); border-radius: 5px; color: var(--site-muted, #b8bdae); font-size: 13px; }
+
+/* Original, static SVG stage: only the server mood changes the cat. */
+.hiss-play .hiss-play-scene { margin: 0 12px; color: #403c2d; background: #e6dfc8; border: 1px solid #b9b49a; border-radius: 8px; overflow: hidden; }
+.hiss-play-scene-label { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 5px 10px; padding: 12px 14px 0; font-size: 11px; }
+.hiss-play-scene-label > b { font-size: 12px; font-weight: 600; }
+.hiss-play-scene > svg { display: block; width: 100%; height: auto; }
+.hiss-play-scene > figcaption { padding: 10px 14px; color: #504c3d; background: #f2eddc; font-size: 12px; line-height: 1.7; border-top: 1px solid #c9c1a9; }
+.hiss-play-scene[data-draft='true'] { border-style: dashed; }
+.hiss-play-room-wall { fill: #e6dfc8; }
+.hiss-play-room-floor { fill: #d5cbb0; }
+.hiss-play-room-rule { stroke: #b5ac91; stroke-width: 1.5; fill: none; }
+.hiss-play-window-frame { fill: #afa88c; }
+.hiss-play-window-light { fill: #f9f0cc; }
+.hiss-play-window-rule { fill: none; stroke: #afa88c; stroke-width: 5; }
+.hiss-play-wall-note { fill: #f6efda; stroke: #c6bda2; stroke-width: 1; }
+.hiss-play-shadow { fill: #847b6150; }
+.hiss-play-cabinet { fill: #6c7c5d; stroke: #46553b; stroke-width: 2; }
+.hiss-play-cabinet-line { fill: none; stroke: #46553b; stroke-width: 3; }
+.hiss-play-cabinet-knob { fill: #e0d3a6; }
+.hiss-play-distance-line { fill: none; stroke: #6c7454; stroke-width: 2; stroke-dasharray: 5 7; }
+.hiss-play-player-body { fill: #526849; stroke: #354c34; stroke-width: 2; }
+.hiss-play-limbs { fill: none; stroke: #3c4936; stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; }
+.hiss-play-player-head { fill: #d2b28a; stroke: #6a6048; stroke-width: 1.5; }
+.hiss-play-player-hair { fill: #454538; }
+.hiss-play-ink { fill: #393a2c; }
+.hiss-play-ghost { opacity: .25; }
+.hiss-play-cat-tail { fill: none; stroke: #9c8e6b; stroke-width: 15; stroke-linecap: round; }
+.hiss-play-cat-fur { fill: #b5a782; stroke: #7f7659; stroke-width: 2; stroke-linejoin: round; }
+.hiss-play-cat-stripes { fill: none; stroke: #776c51; stroke-width: 3; stroke-linecap: round; }
+.hiss-play-cat-eye { fill: #e8e1a5; stroke: #605b44; stroke-width: 1.5; }
+.hiss-play-cat-nose { fill: #805b51; }
+.hiss-play-cat-mouth { fill: #513e36; }
+.hiss-play-cat-tooth { fill: #f2e7cc; }
+.hiss-play-whiskers { fill: none; stroke: #615b45; stroke-width: 1.5; }
+.hiss-play-cat-paw { fill: #cbc09d; stroke: #7f7659; stroke-width: 1.5; }
+.hiss-play-toy-stick { stroke: #725c42; stroke-width: 8; stroke-linecap: round; }
+.hiss-play-toy-string { fill: none; stroke: #776d54; stroke-width: 2; }
+.hiss-play-toy-feather { fill: #956d70; stroke: #714e53; stroke-width: 1.5; }
+.hiss-play-toy-bell { fill: #d5b56b; stroke: #8a7449; stroke-width: 1.5; }
+.hiss-play-tools { padding: 18px 20px 20px; }
+.hiss-play-saved { padding: 12px 14px; border: 1px solid var(--site-border, #43493b); border-radius: 7px; background: var(--site-bg, #191d18); }
+.hiss-play-saved > h3 { font-size: 13px; color: var(--site-muted, #b8bdae); }
+.hiss-play-saved dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+.hiss-play-saved dt { color: var(--site-muted, #b8bdae); font-size: 11px; }
+.hiss-play-saved dd { margin: 4px 0 0; font-size: 14px; font-family: ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.hiss-play-mood { font-size: 12px; color: var(--site-muted, #b8bdae); }
+.hiss-play-mood > b { color: var(--site-accent, #d9e88b); }
+.hiss-play-pose-form { margin-top: 20px; }
+.hiss-play-control { margin-top: 17px; }
+.hiss-play-control > label { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 5px; font-size: 14px; }
+.hiss-play-control output { color: var(--site-accent, #d9e88b); font-family: ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.hiss-play-scale { display: flex; justify-content: space-between; gap: 10px; margin-top: -2px; font-size: 11px; color: var(--site-muted, #b8bdae); }
+.hiss-play-actions { margin: 18px 0 10px; }
+.hiss-play-sample { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--site-border, #43493b); }
+.hiss-play-sample > .hiss-play-note { margin-top: 7px; }
+.hiss-play-sample-card { margin: 14px 0; padding: 12px 14px; border-left: 2px solid var(--site-accent, #d9e88b); background: var(--site-bg, #191d18); }
+.hiss-play-sample-card > b { font-size: 13px; font-weight: 500; color: var(--site-accent, #d9e88b); }
+.hiss-play-sample-card > p { margin-top: 5px; font-size: 12px; white-space: pre-wrap; color: var(--site-muted, #b8bdae); }
+.hiss-play-binding-status { font-size: 13px; }
+.hiss-play-bind-form { margin-top: 18px; }
+.hiss-play-bind-form > .hiss-play-note { margin-top: 10px; }
+.hiss-play-bind-form > button { width: 100%; margin-top: 14px; }
+
+@media (hover: hover) {
+  :is(.romance-play, .hiss-play) button:hover:not(:disabled) { background: var(--site-border, #43493b); border-color: var(--site-accent, #d9e88b); }
+  :is(.romance-play, .hiss-play) :is(.romance-play-primary, .hiss-play-primary):hover:not(:disabled) { background: #e8f1b1; color: #202b1c; }
+}
+
+@media (max-width: 420px) {
+  :is(.romance-play-heading, .hiss-play-heading) { padding: 14px 12px; }
+  .romance-play-editor { padding: 0 12px 16px; }
+  .romance-play-receipts, .hiss-play-tools { padding: 16px 12px; }
+  .romance-play-ranges { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .romance-play-confirmation { padding: 12px; }
+  .hiss-play .hiss-play-scene { margin-inline: 8px; }
+  .hiss-play-saved { padding: 10px; }
+  .hiss-play-saved dl { gap: 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.romance-play, .hiss-play) *,
+  :is(.romance-play, .hiss-play) *::before,
+  :is(.romance-play, .hiss-play) *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
