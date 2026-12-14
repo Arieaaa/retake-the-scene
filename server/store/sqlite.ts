@@ -113,6 +113,19 @@ export class SqliteRepository implements GameRepository {
     ).changes === 1);
   }
 
+  async deleteExpired(now: number, limit: number): Promise<number> {
+    return this.execute(() => {
+      const runs = this.db.prepare('SELECT id FROM retake_runs WHERE expires_at <= ? LIMIT ?').all(now, limit) as { id: string }[];
+      const removeRun = this.db.prepare('DELETE FROM retake_runs WHERE id = ? AND expires_at <= ?');
+      for (const run of runs) removeRun.run(run.id, now);
+      // Visitors go last; the foreign key cascades to any run that outlived its owner row.
+      const visitors = this.db.prepare('SELECT token_hash FROM retake_visitors WHERE expires_at <= ? LIMIT ?').all(now, limit) as { token_hash: string }[];
+      const removeVisitor = this.db.prepare('DELETE FROM retake_visitors WHERE token_hash = ? AND expires_at <= ?');
+      for (const visitor of visitors) removeVisitor.run(visitor.token_hash, now);
+      return runs.length + visitors.length;
+    });
+  }
+
   async compareAndSetRun(run: RunRecord, expectedVersion: number): Promise<boolean> {
     return this.execute(() => this.db.prepare(`UPDATE retake_runs
       SET episode_id = ?, expires_at = ?, version = ?, state_version = ?, document = ?

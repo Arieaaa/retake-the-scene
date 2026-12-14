@@ -1,8 +1,25 @@
 import { GameError, type EpisodeId, type TurnInput } from '../../shared/contracts';
 import { GameService } from '../game/service';
+import type { ConfiguredAgent } from '../agents';
 import type { GameRepository, VisitorRecord } from '../store/repository';
 
 const TTL_SECONDS = 14 * 24 * 60 * 60;
+const WINDOW_MS = 60_000;
+const DEFAULT_LIMITS = { writesPerMinute: 240, readsPerMinute: 1200, sessionsPerMinute: 240 };
+
+// Fixed one-minute windows per key. This is per process: it bounds a single instance, not a fleet behind a gateway.
+function createLimiter(now: () => number) {
+  const windows = new Map<string, { count: number; resetAt: number }>();
+  return (key: string, limit: number) => {
+    const at = now();
+    if (windows.size > 5000) for (const [id, entry] of windows) if (entry.resetAt <= at) windows.delete(id);
+    const entry = windows.get(key);
+    if (!entry || entry.resetAt <= at) { windows.set(key, { count: 1, resetAt: at + WINDOW_MS }); return true; }
+    if (entry.count >= limit) return false;
+    entry.count += 1;
+    return true;
+  };
+}
 const badInput = () => new GameError('INVALID_INPUT', '请求参数无效。', false, 400);
 const notFound = () => new GameError('NOT_FOUND', '找不到这场演出，或当前访客无权访问。', false, 404);
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -57,6 +74,9 @@ export function createHandler(options: {
   origin: string;
   allowInsecureLocalhost?: boolean;
   now?: () => number;
+  agent?: ConfiguredAgent;
+  limits?: { writesPerMinute?: number; readsPerMinute?: number; sessionsPerMinute?: number };
+  cleanupEvery?: number;
 }) {
   const origin = new URL(options.origin);
   if (origin.origin !== options.origin || origin.username || origin.password) throw new Error('Use a canonical application origin.');
@@ -65,7 +85,12 @@ export function createHandler(options: {
   if (!local && origin.protocol !== 'https:') throw new Error('Anonymous sessions require HTTPS outside local development.');
   const cookieName = local ? 'retake_visitor_local' : '__Host-retake_visitor';
   const now = options.now ?? Date.now;
-  const game = new GameService(options.repository, now);
+  const game = new GameService(options.repository, now, options.agent);
+  const limits = { ...DEFAULT_LIMITS, ...options.limits };
+  const allow = createLimiter(now);
+  const cleanupEvery = options.cleanupEvery ?? 25;
+  let newSessions = 0;
+  const limited = () => response({ code: 'RATE_LIMITED', message: '请求太频繁，请稍后再试。', retryable: true }, 429, { 'Retry-After': String(WINDOW_MS / 1000) });
 
   async function visitor(request: Request): Promise<VisitorRecord | null> {
     const tokens = (request.headers.get('cookie') ?? '').split(';').map(part => part.trim())
@@ -93,12 +118,17 @@ export function createHandler(options: {
         || request.headers.get('sec-fetch-site') === 'cross-site')) {
         throw new GameError('ORIGIN_DENIED', '写入请求必须来自本站。', false, 403);
       }
-      if (path === '/api/episodes') return response(game.catalog());
+      if (path === '/api/episodes') return allow('catalog', limits.readsPerMinute) ? response(game.catalog()) : limited();
       const body = method === 'POST' ? await jsonBody(request) : null;
       const owner = await visitor(request);
       if (path === '/api/session') {
         fields(body!, []);
         if (owner) return response({ ok: true });
+        if (!allow('session', limits.sessionsPerMinute)) return limited();
+        // Housekeeping rides on new sessions and must never break one.
+        if (cleanupEvery > 0 && ++newSessions % cleanupEvery === 0) {
+          try { await options.repository.deleteExpired(now(), 200); } catch { /* best effort */ }
+        }
         const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, '0')).join('');
         await options.repository.createVisitor({ tokenHash: await digest(token), expiresAt: now() + TTL_SECONDS * 1000 });
         return response({ ok: true }, 200, { 'Set-Cookie': `${cookieName}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${TTL_SECONDS}${local ? '' : '; Secure'}` });
@@ -107,6 +137,7 @@ export function createHandler(options: {
         if (path === '/api/runs') throw new GameError('SESSION_REQUIRED', '请先建立访客会话，再沿用原操作重试。', true, 401);
         throw notFound();
       }
+      if (!(method === 'POST' ? allow(`write:${owner.tokenHash}`, limits.writesPerMinute) : allow(`read:${owner.tokenHash}`, limits.readsPerMinute))) return limited();
       if (path === '/api/runs') {
         fields(body!, ['episodeId', 'createKey']);
         key(body!.createKey);

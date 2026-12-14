@@ -1,4 +1,4 @@
-import { GameError, SCRIPT_VERSION, type Checkpoint, type Choice, type EpisodeId, type FreePlay, type PlayerView, type TurnInput, type VisibleEvent, type WordPlay, type WeddingClip, type WeddingDesk, type HissPlay } from '../../shared/contracts';
+import { GameError, SCRIPT_VERSION, type Checkpoint, type Choice, type EpisodeId, type FreePlay, type PlayerView, type Source, type TurnInput, type VisibleEvent, type WordPlay, type WeddingClip, type WeddingDesk, type HissPlay } from '../../shared/contracts';
 import { wordEffect } from '../../shared/wordplay';
 import { episodePackages, replyTargets, type AuthoredAction, type AuthoredLine, type EpisodePackage } from '../../content/episodes';
 
@@ -119,7 +119,7 @@ function viewOf(run: AuthoredRun, branch: AuthoredBranch): PlayerView {
     branches: Object.entries(run.branches).map(([branchId, item]) => ({ branchId, parentBranchId: item.parentBranchId, label: item.label, endingTitle: item.state.ending?.title ?? null })),
   });
 }
-function emit(state: BranchState, kind: string, actorId: string, text: string, audience: string[], channel: string, causeIds: string[], source: 'rules' | 'authored' = 'rules', actorName?: string): VisibleEvent {
+function emit(state: BranchState, kind: string, actorId: string, text: string, audience: string[], channel: string, causeIds: string[], source: Source = 'rules', actorName?: string): VisibleEvent {
   const event: VisibleEvent = { eventId: uuid(), stage: state.stage, kind, actorId,
     actorName: actorName ?? (actorId === 'player' ? '你' : packageFor(state).actors.find(actor => actor.id === actorId)?.name ?? actorId),
     audience: [...new Set(audience)], channel, causeIds: causes(...causeIds), text, source };
@@ -703,7 +703,20 @@ function reply(state: BranchState, valid: ValidatedAction, root: VisibleEvent) {
 const wordMeanings: Record<WordPlay['discovered'][number], string> = {
   ten: '10人名单', bridge: '横过来挡拆', equal: '把0－0变成0＝0唤醒订正接龙',
 };
-function specialTurn(state: BranchState, input: TurnInput, valid: SpecialAction) {
+// A reply computed by the service for an addressed actor. The engine re-validates it: an NPC may only speak as itself,
+// within the line limit, and cite events it has actually seen. An invalid reply is dropped, never rendered.
+const MAX_REPLY_CODEPOINTS = 60;
+function liveDialogue(state: BranchState, target: FreePlay['targets'][number], audience: string[], root: VisibleEvent, live: LiveReply | undefined) {
+  if (!live || (live.source !== 'live' && live.source !== 'authored') || live.actorId !== target.id) return undefined;
+  const line = live.line.replace(/\s+/g, ' ').trim();
+  const length = Array.from(line).length;
+  if (length < 1 || length > MAX_REPLY_CODEPOINTS) return undefined;
+  const seen = new Set(state.visibleEvents.filter(event => event.audience.includes(target.id)).map(event => event.eventId));
+  if (!Array.isArray(live.because) || live.because.some(id => !seen.has(id))) return undefined;
+  return emit(state, 'dialogue', target.id, line, audience, target.channel, [root.eventId, ...live.because], live.source);
+}
+
+function specialTurn(state: BranchState, input: TurnInput, valid: SpecialAction, live?: LiveReply) {
   switch (valid.kind) {
     case 'wedding_preview': case 'wedding_authorize': case 'wedding_broadcast':
     case 'wedding_stop': case 'wedding_revoke': case 'wedding_finish':
@@ -746,6 +759,7 @@ function specialTurn(state: BranchState, input: TurnInput, valid: SpecialAction)
     const audience = target.channel === 'meeting' ? meetingAudience : ['player', target.id];
     // Free wording has no inferred intent, permissions or private causal context.
     const root = emit(state, valid.inputKind === 'speech' ? 'free_speech' : 'free_action', 'player', input.params.text, audience, target.channel, []);
+    if (liveDialogue(state, target, audience, root, live)) return;
     emit(state, 'free_input_recorded', 'local_record',
       `本机剧内记录：原文已送达 ${target.label}，频道 ${target.channel}；接收者：${audience.join('、')}。\n${input.params.text}\n仅本机回显，没有实时 NPC 回复；不授予事实、同意或剧情权限，不推进剧情状态。`,
       ['player'], 'local', [root.eventId], 'rules', '本机记录');
@@ -787,7 +801,25 @@ function specialTurn(state: BranchState, input: TurnInput, valid: SpecialAction)
   emit(state, 'wordplay_ended', 'word_rules', `${state.ending.text}\n${state.ending.line}`, groupAudience, 'group', [root.eventId], 'rules', '文字规则');
 }
 
-export function submitTurn(store: GameStore, runId: string, branchId: string, input: TurnInput): PlayerView {
+export interface LiveReply { actorId: string; line: string; because: string[]; source: 'live' | 'authored' }
+export interface AgentBrief { actorId: string; actorName: string; channel: string; knownEvents: { eventId: string; text: string }[] }
+// What an agent may be told about an addressed actor: the same validation as a real turn, then only that actor's own visible events.
+export function agentBrief(store: GameStore, runId: string, branchId: string, input: TurnInput): AgentBrief | undefined {
+  if (!input || input.actionId !== 'free_dialogue') return undefined;
+  try {
+    const branch = getBranch(getRun(store, runId), branchId);
+    const valid = validateAction(branch.state, input);
+    if (valid.kind !== 'free_dialogue') return undefined;
+    const { target } = valid;
+    const knownEvents = branch.state.visibleEvents
+      .filter(event => event.audience.includes(target.id) && event.audience.includes('player'))
+      .slice(-6).map(event => ({ eventId: event.eventId, text: event.text }));
+    return { actorId: target.id, actorName: packageFor(branch.state).actors.find(actor => actor.id === target.id)?.name ?? target.id,
+      channel: target.channel, knownEvents };
+  } catch { return undefined; }
+}
+
+export function submitTurn(store: GameStore, runId: string, branchId: string, input: TurnInput, live?: LiveReply): PlayerView {
   validateInput(input);
   const run = getRun(store, runId), branch = getBranch(run, branchId);
   const fingerprint = fingerprintOf(input), saved = own(branch.requests, key(input.requestId));
@@ -801,7 +833,7 @@ export function submitTurn(store: GameStore, runId: string, branchId: string, in
   const state = copy(branch.state);
   const label = valid.kind === 'authored' ? valid.action.label : valid.label;
   const checkpoint: SavedCheckpoint = { checkpoint: { id: uuid(), stage: state.stage, label: `第 ${state.stage} 拍前 · ${label}` }, state: copy(state) };
-  if (valid.kind !== 'authored') specialTurn(state, input, valid);
+  if (valid.kind !== 'authored') specialTurn(state, input, valid, live);
   else {
     let newHiss: VisibleEvent | undefined;
     if (state.episodeId === 'hiss') {

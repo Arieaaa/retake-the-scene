@@ -12,5 +12,7 @@ coverage/
 playwright-report/
 test-results/
 playwright-live-report/
+submission/
+dist-standalone/
 test-results-live/
 .qoder/design/

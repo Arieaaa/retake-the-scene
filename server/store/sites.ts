@@ -130,6 +130,12 @@ export class SitesRepository implements GameRepository {
     }, { onConflict: 'owner_hash,create_key' }).select('id'), 'id', run.id));
   }
 
+  async deleteExpired(): Promise<number> {
+    // The verified function_backend surface exposes equality filters and single-row reads only: no range query and no delete.
+    // Expired rows stay invisible (the service answers 404) until the platform prunes them, so this is a deliberate no-op.
+    return 0;
+  }
+
   async compareAndSetRun(run: RunRecord, expectedVersion: number): Promise<boolean> {
     return this.execute(async () => affected(await this.db.from('retake_runs').update(runValues(run))
       .eq('id', run.id).eq('owner_hash', run.ownerHash).eq('version', expectedVersion).select('id'), 'id', run.id));

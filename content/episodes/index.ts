@@ -32,11 +32,11 @@ export interface EpisodePackage {
 }
 
 export const episodes: EpisodeSummary[] = [
-  { id: 'wedding', title: '婚礼上，三个前任坐一桌', shortTitle: '接管大屏', role: '婚庆控屏实习生', cta: '我来控屏', poster: '/art/wedding.svg', color: '#d75f4e', version: SCRIPT_VERSION, hook: '新娘说放，新郎说别放。你的鼠标正对着第二个文件。', number: '01', genre: '婚礼现场' },
-  { id: 'office', title: '裁员名单上，只有我升职了', shortTitle: '坐上主位', role: '新任客服组长', cta: '我来开会', poster: '/art/office.svg', color: '#727da8', version: SCRIPT_VERSION, hook: '老板夸系统辛苦了，老组长的口袋却亮了一下。', number: '02', genre: '职场喜剧' },
-  { id: 'romance', title: '我的网恋对象，正在教我怎么跟他分手', shortTitle: '打开双窗', role: '犹豫赴约的人', cta: '打开聊天', poster: '/art/romance.svg', color: '#d98d9f', version: SCRIPT_VERSION, hook: '你发给军师的截图，刚好截进了汽水的头像。', number: '03', genre: '双窗网恋' },
-  { id: 'hiss', title: '耄耋哈我，我把它设成了声控键', shortTitle: '有本事你进来', role: '刚说“换我来”的网友', cta: '换我来', poster: '/art/hiss.svg', color: '#baa05d', version: SCRIPT_VERSION, hook: '换好了，老师请。矮柜前的位置现在是你的。', number: '04', genre: '声控闹剧' },
-  { id: 'reply', title: '扣 1 复活，我是那个 1', shortTitle: '选择回复对象', role: '一条尚未发送的“1”', cta: '选择楼层', poster: '/art/reply.svg', color: '#6d9e83', version: SCRIPT_VERSION, hook: '原片、球局、作业都等着复活，而你只能发一个 1。', number: '05', genre: '引用接龙' },
+  { id: 'wedding', title: '婚礼上，三个前任坐一桌', shortTitle: '接管大屏', role: '婚庆控屏实习生', cta: '我来控屏', poster: 'art/wedding.svg', color: '#d75f4e', version: SCRIPT_VERSION, hook: '新娘说放，新郎说别放。你的鼠标正对着第二个文件。', number: '01', genre: '婚礼现场' },
+  { id: 'office', title: '裁员名单上，只有我升职了', shortTitle: '坐上主位', role: '新任客服组长', cta: '我来开会', poster: 'art/office.svg', color: '#727da8', version: SCRIPT_VERSION, hook: '老板夸系统辛苦了，老组长的口袋却亮了一下。', number: '02', genre: '职场喜剧' },
+  { id: 'romance', title: '我的网恋对象，正在教我怎么跟他分手', shortTitle: '打开双窗', role: '犹豫赴约的人', cta: '打开聊天', poster: 'art/romance.svg', color: '#d98d9f', version: SCRIPT_VERSION, hook: '你发给军师的截图，刚好截进了汽水的头像。', number: '03', genre: '双窗网恋' },
+  { id: 'hiss', title: '耄耋哈我，我把它设成了声控键', shortTitle: '有本事你进来', role: '刚说“换我来”的网友', cta: '换我来', poster: 'art/hiss.svg', color: '#baa05d', version: SCRIPT_VERSION, hook: '换好了，老师请。矮柜前的位置现在是你的。', number: '04', genre: '声控闹剧' },
+  { id: 'reply', title: '扣 1 复活，我是那个 1', shortTitle: '选择回复对象', role: '一条尚未发送的“1”', cta: '选择楼层', poster: 'art/reply.svg', color: '#6d9e83', version: SCRIPT_VERSION, hook: '原片、球局、作业都等着复活，而你只能发一个 1。', number: '05', genre: '引用接龙' },
 ];
 
 const target = (id: string, label: string, channel: string) => ({ id, label, channel });

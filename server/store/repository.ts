@@ -24,4 +24,6 @@ export interface GameRepository {
   findCreatedRun(ownerHash: string, createKey: string): Promise<RunRecord | null>;
   insertRun(run: RunRecord): Promise<boolean>;
   compareAndSetRun(run: RunRecord, expectedVersion: number): Promise<boolean>;
+  // Best-effort housekeeping: remove at most `limit` runs and visitors whose expiry has passed. Returns how many rows were removed.
+  deleteExpired(now: number, limit: number): Promise<number>;
 }

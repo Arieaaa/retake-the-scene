@@ -12,6 +12,7 @@ const database = process.env.RETAKE_DB_PATH === ':memory:' ? ':memory:'
   : resolve(root, process.env.RETAKE_DB_PATH ?? '.server-data/game.sqlite');
 if (database !== ':memory:') mkdirSync(dirname(database), { recursive: true });
 let repository;
+let agent;
 const server = await createServer({
   root,
   define: { 'import.meta.env.VITE_GAME_MODE': JSON.stringify('site') },
@@ -27,7 +28,7 @@ const server = await createServer({
             headers: incoming.headers,
             ...(!['GET', 'HEAD'].includes(incoming.method) ? { body: Readable.toWeb(incoming), duplex: 'half' } : {}),
           });
-          const result = await createHandler({ repository, origin, allowInsecureLocalhost: true })(request);
+          const result = await createHandler({ repository, origin, allowInsecureLocalhost: true, agent })(request);
           outgoing.writeHead(result.status, Object.fromEntries(result.headers));
           outgoing.end(Buffer.from(await result.arrayBuffer()));
         } catch {
@@ -40,8 +41,10 @@ const server = await createServer({
 });
 const { SqliteRepository } = await server.ssrLoadModule('/server/store/sqlite.ts');
 repository = new SqliteRepository(database);
+const { createAgentFromEnv } = await server.ssrLoadModule('/server/agents/index.ts');
+try { agent = createAgentFromEnv(process.env); } catch (error) { console.error(`NPC agent disabled: ${error.message}`); }
 await server.listen();
-console.log(`B backend preview: ${origin} (PID ${process.pid}; SQLite; authored dialogue, no live NPC)`);
+console.log(`B backend preview: ${origin} (PID ${process.pid}; SQLite; ${agent ? 'live NPC enabled' : 'authored dialogue, no live NPC'})`);
 async function close() { await server.close(); repository.close(); process.exit(0); }
 process.on('SIGINT', close);
 process.on('SIGTERM', close);
