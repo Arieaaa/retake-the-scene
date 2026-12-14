@@ -11,5 +11,6 @@ export interface AgentPrompt {
 }
 export interface AgentAnswer { move: string; line: string; because: string[] }
 export interface AgentClient { answer(prompt: AgentPrompt, signal?: AbortSignal): Promise<AgentAnswer> }
-export interface ConfiguredAgent extends AgentClient { timeoutMs: number; dailyLimit?: number }
+// kind decides how a reply is labelled for the player: a model answer is 现场接戏, a rule answer is 现场规则.
+export interface ConfiguredAgent extends AgentClient { kind: 'model' | 'rules'; timeoutMs: number; dailyLimit?: number }
 export type AgentFetch = (url: string, init: RequestInit) => Promise<Response>;

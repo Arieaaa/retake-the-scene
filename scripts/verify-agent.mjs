@@ -35,7 +35,7 @@ async function ready() {
 
 try {
   if (!await ready()) throw new Error(`backend did not start:\n${log}`);
-  if (!/live NPC enabled/.test(log)) throw new Error(`agent is not configured; set RETAKE_AGENT_BASE_URL, RETAKE_AGENT_API_KEY and RETAKE_AGENT_MODEL in .env\n${log}`);
+  if (!/live NPC enabled/.test(log)) throw new Error(`no model is configured, so the rule-driven character answered instead; set RETAKE_AGENT_BASE_URL, RETAKE_AGENT_API_KEY and RETAKE_AGENT_MODEL in .env to verify a real model\n${log}`);
   await call('/api/session', {});
   const run = await call('/api/runs', { episodeId: 'office', createKey: `verify-${Date.now()}` });
   const started = Date.now();

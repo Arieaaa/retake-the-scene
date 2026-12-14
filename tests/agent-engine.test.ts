@@ -62,6 +62,14 @@ describe('live NPC replies in the engine', () => {
     expect(delta[1].causeIds).toEqual([delta[0].eventId]);
   });
 
+  it('labels a rule-driven reply as rules', () => {
+    const { store, view } = start('office');
+    const next = turn(store, view, 'free_dialogue', message, 'rules-1', { actorId: 'boss', line: '夜班的事，报表上都有。', because: [], source: 'rules' });
+    const delta = next.visibleEvents.slice(view.visibleEvents.length);
+    expect(delta.map(event => event.kind)).toEqual(['free_speech', 'dialogue']);
+    expect(delta[1]).toMatchObject({ actorId: 'boss', source: 'rules' });
+  });
+
   it('briefs an agent with only the events the addressed actor has seen', () => {
     const { store, view: initial } = start('office');
     const view = turn(store, turn(store, initial, 'read_roster'), 'ask_permission');

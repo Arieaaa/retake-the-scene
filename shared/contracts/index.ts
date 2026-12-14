@@ -41,7 +41,7 @@ export interface HissPlay {
 export interface FreePlay {
   actionId: string;
   maxLength: number;
-  responseMode: 'local_echo' | 'live';
+  responseMode: 'local_echo' | 'rules' | 'live';
   targets: NonNullable<Choice['targets']>;
 }
 export interface VisibleEvent {

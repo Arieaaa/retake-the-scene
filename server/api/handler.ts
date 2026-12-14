@@ -1,6 +1,6 @@
 import { GameError, type EpisodeId, type TurnInput } from '../../shared/contracts';
 import { GameService } from '../game/service';
-import type { ConfiguredAgent } from '../agents';
+import { createRuleAgent, type ConfiguredAgent } from '../agents';
 import type { GameRepository, VisitorRecord } from '../store/repository';
 
 const TTL_SECONDS = 14 * 24 * 60 * 60;
@@ -85,7 +85,7 @@ export function createHandler(options: {
   if (!local && origin.protocol !== 'https:') throw new Error('Anonymous sessions require HTTPS outside local development.');
   const cookieName = local ? 'retake_visitor_local' : '__Host-retake_visitor';
   const now = options.now ?? Date.now;
-  const game = new GameService(options.repository, now, options.agent);
+  const game = new GameService(options.repository, now, options.agent ?? createRuleAgent());
   const limits = { ...DEFAULT_LIMITS, ...options.limits };
   const allow = createLimiter(now);
   const cleanupEvery = options.cleanupEvery ?? 25;

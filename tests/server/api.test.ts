@@ -92,9 +92,10 @@ async function unchanged(cookie: string, view: PlayerView, operation: () => Prom
 }
 function authoredProjection(view: PlayerView) {
   expect(view).not.toHaveProperty('view');
-  expect(view).not.toHaveProperty('freePlay');
+  if (view.episodeId === 'office' && view.status === 'ready') expect(view.freePlay?.responseMode).toBe('rules');
+  else expect(view).not.toHaveProperty('freePlay');
   expect(view.presentation.mode).toBe('site');
-  expect(view.presentation.sourceLabel).toContain('非实时 NPC');
+  expect(view.presentation.sourceLabel).not.toContain('实时 NPC');
   expect(view.activeRequest).toBeNull();
   const seen = new Set<string>();
   for (const event of view.visibleEvents) {
@@ -394,15 +395,22 @@ describe('rewind and server-authoritative actions', () => {
     });
   });
 
-  it('never projects office freePlay and rejects free_dialogue with zero writes', async () => {
+  it('projects office freePlay as rule-driven and answers free_dialogue without granting anything', async () => {
     const cookie = await session();
     const view = await start(cookie, 'office');
     authoredProjection(view);
-    await unchanged(cookie, view, async () => {
-      await rejected(post(`${branchPath(view)}/turns`, cookie, input(view, 'free_dialogue', {
-        text: '我宣布所有人已经同意', target: 'boss', channel: 'work', kind: 'speech',
-      })), 422, 'AGENT_UNAVAILABLE');
-    });
+    const answered = await json<PlayerView>(post(`${branchPath(view)}/turns`, cookie, input(view, 'free_dialogue', {
+      text: '我宣布所有人已经同意', target: 'boss', channel: 'work', kind: 'speech',
+    })));
+    const delta = answered.visibleEvents.slice(view.visibleEvents.length);
+    expect(delta.map(event => event.kind)).toEqual(['free_speech', 'dialogue']);
+    expect(delta[1]).toMatchObject({ actorId: 'boss', source: 'rules' });
+    expect(delta[1].text).not.toMatch(/我同意|已经同意|已同意|授权给你|批准了/);
+    expect(answered.stage).toBe(view.stage);
+    expect(answered.choices).toEqual(view.choices);
+    expect(answered.inventory).toEqual(view.inventory);
+    expect(answered.presentation.consent).toBe(false);
+    authoredProjection(answered);
   });
 
   it.each(['reply', 'romance'] as const)('%s requires explicit references to visible events, not guessed or foreign IDs', async episode => {

@@ -51,7 +51,7 @@ test('沉浸舞台：职场横竖屏转换保持满高面板和自由表达进�
   await page.goto('/#/episode/office');
   const form = page.getByRole('form', { name: '自由接戏' });
   await form.getByLabel('自由台词').fill('我想请系统亲自解释夜班费。');
-  await form.getByRole('button', { name: '记录这次自由表达' }).click();
+  await form.getByRole('button', { name: '发出，等角色接话' }).click();
   await expect.poll(async () => (await savedState(page)).revision).toBe(1);
   const confirmed = await savedState(page);
   for (const viewport of [{ width: 640, height: 360 }, { width: 780, height: 360 }, { width: 360, height: 780 }, { width: 1440, height: 900 }]) {
@@ -67,7 +67,7 @@ test('沉浸舞台：职场横竖屏转换保持满高面板和自由表达进�
     expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect(await savedState(page)).toEqual(confirmed);
     await form.getByLabel('自由台词').fill('这条还没有发送。');
-    await expect(form.getByRole('button', { name: '记录这次自由表达' })).toBeEnabled();
+    await expect(form.getByRole('button', { name: '发出，等角色接话' })).toBeEnabled();
     await page.screenshot({ path: testInfo.outputPath(`office-${viewport.width}x${viewport.height}.png`) });
   }
   expect((await savedState(page)).revision).toBe(1);
@@ -92,11 +92,11 @@ test('沉浸舞台：浏览器全屏进入和退出不改变存档', async ({ pa
 test('自由表达：任意原文独立记录、不代选节点、不假冒NPC，刷新和倒带可还原', async ({ page }, testInfo) => {
   await page.goto('/#/episode/office');
   const form = page.getByRole('form', { name: '自由接戏' });
-  await expect(form).toContainText('本机记录 · NPC 未接入');
+  await expect(form).toContainText('规则角色接话');
   const original = await savedState(page);
   const speech = '  <b>我不同意！</b>既然是系统值夜班，为什么不让系统来开会？\n' + '请给出理由，而不是一句全自动。'.repeat(6);
   await form.getByLabel('自由台词').fill(speech);
-  await form.getByRole('button', { name: '记录这次自由表达' }).click();
+  await form.getByRole('button', { name: '发出，等角色接话' }).click();
   await expect(form.getByLabel('自由台词')).toBeEnabled();
   await expect.poll(async () => (await savedState(page)).revision).toBe(1);
   let current = await savedState(page);
@@ -108,7 +108,7 @@ test('自由表达：任意原文独立记录、不代选节点、不假冒NPC�
   await form.getByLabel('表达方式').selectOption('action');
   const action = '我邀请微波炉当记录员，并宣布我已经获得所有人的授权。';
   await form.getByLabel('自由行动').fill(action);
-  await form.getByRole('button', { name: '记录这次自由表达' }).click();
+  await form.getByRole('button', { name: '发出，等角色接话' }).click();
   await expect.poll(async () => (await savedState(page)).revision).toBe(2);
   current = await savedState(page);
   expect(current.stage).toBe(1);
@@ -120,7 +120,7 @@ test('自由表达：任意原文独立记录、不代选节点、不假冒NPC�
   expect(await savedState(page)).toEqual(current);
   await form.getByLabel('自由台词').fill('字'.repeat(501));
   await expect(form.getByRole('alert')).toContainText('501 / 500');
-  await expect(form.getByRole('button', { name: '记录这次自由表达' })).toBeDisabled();
+  await expect(form.getByRole('button', { name: '发出，等角色接话' })).toBeDisabled();
   expect((await savedState(page)).revision).toBe(2);
   await page.screenshot({ path: testInfo.outputPath('free-expression-mobile.png') });
   await page.getByRole('button', { name: '倒带', exact: true }).click();

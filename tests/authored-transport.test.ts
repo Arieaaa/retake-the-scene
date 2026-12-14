@@ -69,7 +69,7 @@ it('数字摆放和独立谢幕可以刷新后完成，已完成旧请求不会�
   expect(fork.wordPlay).toEqual(view.wordPlay);
   expect(fork.visibleEvents).toEqual(view.visibleEvents);
 });
-it('自由输入等待只标记本机记录，禁止预写后备，刷新轮询不会假装 NPC 接戏', async () => {
+it('自由输入由规则角色接话，等待期不开放预写后备，重放不重复生成', async () => {
   vi.useFakeTimers();
   const t = createAuthoredTransport(1000);
   const view = await t.create('office', 'free-input');
@@ -78,7 +78,7 @@ it('自由输入等待只标记本机记录，禁止预写后备，刷新轮询�
   await t.turn(view.runId, view.branchId, request);
   const reloaded = createAuthoredTransport(1000);
   const pending = await reloaded.read(view.runId, view.branchId);
-  expect(pending).toMatchObject({ status: 'pending', revision: 0, activeRequest: { actionId: 'free_dialogue', label: '本机记录 · 人事 · 会议', allowFallback: false } });
+  expect(pending).toMatchObject({ status: 'pending', revision: 0, activeRequest: { actionId: 'free_dialogue', label: '自由接戏 · 人事 · 会议', allowFallback: false } });
   expect(pending).not.toHaveProperty('freePlay');
   const saved = localStorage.getItem('retake.authored.v1');
   await expect(reloaded.fallback(view.runId, view.branchId, request.requestId)).rejects.toMatchObject({ code: 'ACTION_UNAVAILABLE', status: 422 });
@@ -87,12 +87,12 @@ it('自由输入等待只标记本机记录，禁止预写后备，刷新轮询�
   expect(await reloaded.poll(view.runId, view.branchId, request.requestId)).toMatchObject({ status: 'pending' });
   vi.advanceTimersByTime(1000);
   const completed = await reloaded.poll(view.runId, view.branchId, request.requestId) as PlayerView;
-  expect(completed).toMatchObject({ status: 'ready', revision: 1, stage: 1, activeRequest: null, freePlay: view.freePlay, inventory: [], presentation: { consent: false } });
+  expect(completed).toMatchObject({ status: 'ready', revision: 1, stage: 1, activeRequest: null, freePlay: { ...view.freePlay, responseMode: 'rules' }, inventory: [], presentation: { consent: false } });
   const delta = completed.visibleEvents.slice(view.visibleEvents.length);
   expect(delta).toHaveLength(2);
   expect(delta[0]).toMatchObject({ kind: 'free_speech', text, source: 'rules', audience: ['player', 'old_lead', 'boss', 'hr'], causeIds: [] });
-  expect(delta[1]).toMatchObject({ kind: 'free_input_recorded', source: 'rules', actorName: '本机记录', audience: ['player'] });
-  expect(delta[1].text).toContain('没有实时 NPC 回复');
+  expect(delta[1]).toMatchObject({ kind: 'dialogue', actorId: 'hr', source: 'rules', channel: 'meeting', audience: ['player', 'old_lead', 'boss', 'hr'] });
+  expect(delta[1].text).not.toMatch(/我同意|已经同意|已同意/);
   expect(completed.presentation.firstChangedEventId).toBe(delta[1].eventId);
   expect(await reloaded.poll(view.runId, view.branchId, request.requestId)).toEqual(completed);
   expect(await reloaded.turn(view.runId, view.branchId, request)).toEqual(completed);

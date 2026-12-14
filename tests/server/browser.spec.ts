@@ -93,12 +93,21 @@ test('真实本地后端：文字落位、刷新与主动谢幕', async ({ page 
   expect((await current(page)).ending?.id).toBe('reply.wordplay');
 });
 
-test('真实本地后端：未接入 NPC 时不宣称自由回应', async ({ page }) => {
+test('真实本地后端：规则角色接话，不宣称实时 NPC', async ({ page }) => {
   await page.goto('/#/episode/office');
   await expect(page.locator('[data-action="read_roster"]')).toBeEnabled();
-  await expect(page.getByRole('form', { name: '自由接戏' })).toHaveCount(0);
-  await expect(page.locator('.capability-note')).toContainText('尚未开放自由接戏');
-  const view = await act(page, 'read_roster');
-  expect(view.freePlay).toBeUndefined();
+  const form = page.getByRole('form', { name: '自由接戏' });
+  await expect(form).toContainText('规则角色接话');
+  await form.getByLabel('自由台词').fill('夜班到底谁在接？');
+  const submitted = page.waitForResponse(response => response.request().method() === 'POST' && response.url().endsWith('/turns'));
+  await form.getByRole('button', { name: '发出，等角色接话' }).click();
+  expect((await submitted).status()).toBe(200);
+  const view = await current(page);
+  const reply = view.visibleEvents.at(-1)!;
+  expect(reply).toMatchObject({ kind: 'dialogue', actorId: 'boss', source: 'rules' });
+  expect(reply.text).toContain('夜班');
+  expect(view.freePlay?.responseMode).toBe('rules');
+  expect(view.visibleEvents.some(event => event.source === 'live')).toBe(false);
   expect(view.revision).toBe(1);
+  await expect(page.locator('.dialogue')).toContainText('夜班');
 });

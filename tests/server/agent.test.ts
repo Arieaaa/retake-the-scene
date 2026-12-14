@@ -33,7 +33,7 @@ function input(view: PlayerView, actionId: string, params: Params = {}, requestI
 function fakeAgent(behaviour: (prompt: AgentPrompt) => Promise<AgentAnswer>) {
   const prompts: AgentPrompt[] = [];
   const client: AgentClient = { answer: async prompt => { prompts.push(prompt); return behaviour(prompt); } };
-  return { prompts, agent: { ...client, timeoutMs: 6000 } };
+  return { prompts, agent: { ...client, kind: 'model' as const, timeoutMs: 6000 } };
 }
 const handlerWith = (agent?: ReturnType<typeof fakeAgent>['agent']) =>
   createHandler({ repository, origin: ORIGIN, now: () => Date.UTC(2026, 0, 1), agent });
@@ -102,15 +102,20 @@ describe('site mode with a configured NPC agent', () => {
     expect(reply.causeIds).toEqual([body.visibleEvents.at(-2)!.eventId]);
   });
 
-  it('keeps free play closed when no agent is configured', async () => {
+  it('answers with a rule-driven line when no model is configured', async () => {
     const handle = handlerWith();
     const cookie = await session(handle);
     const view = await start(handle, cookie, 'office');
-    const response = await request(handle, `${branchPath(view)}/turns`, cookie, input(view, 'free_dialogue', message));
-    const body = await response.json() as { code: string };
-    expect(response.status).toBe(422);
-    expect(body.code).toBe('AGENT_UNAVAILABLE');
-    const read = await request(handle, branchPath(view), cookie);
-    expect(await read.json()).not.toHaveProperty('freePlay');
+    const response = await request(handle, `${branchPath(view)}/turns`, cookie, input(view, 'free_dialogue', { ...message, text: '夜班到底谁在接？' }));
+    const body = await response.json() as PlayerView;
+    expect(response.status, JSON.stringify(body)).toBe(200);
+    const delta = body.visibleEvents.slice(view.visibleEvents.length);
+    expect(delta.map(event => event.kind)).toEqual(['free_speech', 'dialogue']);
+    expect(delta[1]).toMatchObject({ actorId: 'boss', source: 'rules' });
+    expect(delta[1].text).toContain('夜班');
+    expect(body.freePlay?.responseMode).toBe('rules');
+    expect(body.visibleEvents.some(event => event.source === 'live')).toBe(false);
+    expect(body.stage).toBe(view.stage);
+    expect(body.choices).toEqual(view.choices);
   });
 });

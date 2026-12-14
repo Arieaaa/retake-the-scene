@@ -44,7 +44,7 @@ repository = new SqliteRepository(database);
 const { createAgentFromEnv } = await server.ssrLoadModule('/server/agents/index.ts');
 try { agent = createAgentFromEnv(process.env); } catch (error) { console.error(`NPC agent disabled: ${error.message}`); }
 await server.listen();
-console.log(`B backend preview: ${origin} (PID ${process.pid}; SQLite; ${agent ? 'live NPC enabled' : 'authored dialogue, no live NPC'})`);
+console.log(`B backend preview: ${origin} (PID ${process.pid}; SQLite; ${agent?.kind === 'model' ? 'live NPC enabled' : 'rule-driven NPC, no model configured'})`);
 async function close() { await server.close(); repository.close(); process.exit(0); }
 process.on('SIGINT', close);
 process.on('SIGTERM', close);

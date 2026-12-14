@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createAgentFromEnv, createOpenAiAgent, type AgentPrompt } from '../server/agents';
+import { createAgentFromEnv, createModelAgentFromEnv, createOpenAiAgent, type AgentPrompt } from '../server/agents';
 
 const prompt: AgentPrompt = {
   actorId: 'boss', actorName: '老板', channel: 'work',
@@ -74,17 +74,22 @@ describe('OpenAI-compatible agent client', () => {
 describe('agent configuration from the environment', () => {
   const env = { RETAKE_AGENT_BASE_URL: 'https://api.example.test/v1', RETAKE_AGENT_API_KEY: 'k', RETAKE_AGENT_MODEL: 'm' };
   it('stays disabled unless base URL, key and model are all present', () => {
-    expect(createAgentFromEnv({})).toBeUndefined();
-    expect(createAgentFromEnv({ ...env, RETAKE_AGENT_API_KEY: '' })).toBeUndefined();
-    expect(createAgentFromEnv({ ...env, RETAKE_AGENT_MODEL: undefined })).toBeUndefined();
-    expect(createAgentFromEnv(env, stub('{}').fetchImpl)).toBeDefined();
+    expect(createModelAgentFromEnv({})).toBeUndefined();
+    expect(createModelAgentFromEnv({ ...env, RETAKE_AGENT_API_KEY: '' })).toBeUndefined();
+    expect(createModelAgentFromEnv({ ...env, RETAKE_AGENT_MODEL: undefined })).toBeUndefined();
+    expect(createModelAgentFromEnv(env, stub('{}').fetchImpl)).toBeDefined();
   });
   it('refuses a non-HTTP base URL or an unusable timeout', () => {
-    expect(() => createAgentFromEnv({ ...env, RETAKE_AGENT_BASE_URL: 'file:///etc/passwd' })).toThrow();
-    expect(() => createAgentFromEnv({ ...env, RETAKE_AGENT_TIMEOUT_MS: '0' })).toThrow();
-    expect(() => createAgentFromEnv({ ...env, RETAKE_AGENT_DAILY_LIMIT: '0' })).toThrow();
-    expect(createAgentFromEnv({ ...env, RETAKE_AGENT_DAILY_LIMIT: '50' }, stub('{}').fetchImpl)?.dailyLimit).toBe(50);
-    expect(createAgentFromEnv(env, stub('{}').fetchImpl)?.dailyLimit).toBe(2000);
-    expect(createAgentFromEnv({ ...env, RETAKE_AGENT_TIMEOUT_MS: '4500' }, stub('{}').fetchImpl)).toBeDefined();
+    expect(() => createModelAgentFromEnv({ ...env, RETAKE_AGENT_BASE_URL: 'file:///etc/passwd' })).toThrow();
+    expect(() => createModelAgentFromEnv({ ...env, RETAKE_AGENT_TIMEOUT_MS: '0' })).toThrow();
+    expect(() => createModelAgentFromEnv({ ...env, RETAKE_AGENT_DAILY_LIMIT: '0' })).toThrow();
+    expect(createModelAgentFromEnv({ ...env, RETAKE_AGENT_DAILY_LIMIT: '50' }, stub('{}').fetchImpl)?.dailyLimit).toBe(50);
+    expect(createModelAgentFromEnv(env, stub('{}').fetchImpl)?.dailyLimit).toBe(2000);
+    expect(createModelAgentFromEnv({ ...env, RETAKE_AGENT_TIMEOUT_MS: '4500' }, stub('{}').fetchImpl)).toBeDefined();
+  });
+  it('falls back to the rule-driven character when no model is configured', () => {
+    expect(createAgentFromEnv({}).kind).toBe('rules');
+    expect(createAgentFromEnv({ ...env, RETAKE_AGENT_API_KEY: '' }).kind).toBe('rules');
+    expect(createAgentFromEnv(env, stub('{}').fetchImpl).kind).toBe('model');
   });
 });

@@ -707,7 +707,7 @@ const wordMeanings: Record<WordPlay['discovered'][number], string> = {
 // within the line limit, and cite events it has actually seen. An invalid reply is dropped, never rendered.
 const MAX_REPLY_CODEPOINTS = 60;
 function liveDialogue(state: BranchState, target: FreePlay['targets'][number], audience: string[], root: VisibleEvent, live: LiveReply | undefined) {
-  if (!live || (live.source !== 'live' && live.source !== 'authored') || live.actorId !== target.id) return undefined;
+  if (!live || !['live', 'authored', 'rules'].includes(live.source) || live.actorId !== target.id) return undefined;
   const line = live.line.replace(/\s+/g, ' ').trim();
   const length = Array.from(line).length;
   if (length < 1 || length > MAX_REPLY_CODEPOINTS) return undefined;
@@ -801,7 +801,7 @@ function specialTurn(state: BranchState, input: TurnInput, valid: SpecialAction,
   emit(state, 'wordplay_ended', 'word_rules', `${state.ending.text}\n${state.ending.line}`, groupAudience, 'group', [root.eventId], 'rules', '文字规则');
 }
 
-export interface LiveReply { actorId: string; line: string; because: string[]; source: 'live' | 'authored' }
+export interface LiveReply { actorId: string; line: string; because: string[]; source: 'live' | 'authored' | 'rules' }
 export interface AgentBrief { actorId: string; actorName: string; channel: string; knownEvents: { eventId: string; text: string }[] }
 // What an agent may be told about an addressed actor: the same validation as a real turn, then only that actor's own visible events.
 export function agentBrief(store: GameStore, runId: string, branchId: string, input: TurnInput): AgentBrief | undefined {
